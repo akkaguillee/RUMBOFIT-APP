@@ -1,6 +1,6 @@
 import { Activity, BarChart3, Clock, Dumbbell, Layers, Trophy } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useCompletedWorkouts, useExerciseLibrary } from '@/db/hooks';
+import { useCompletedWorkouts, useExerciseLibrary, useWeights } from '@/db/hooks';
 import { addDays, formatDate, formatMinutes, monthKey, startOfWeek } from '@/domain/dates';
 import { figureFor, weekMuscles } from '@/domain/training/anatomy';
 import { muscleLabel } from '@/domain/training/catalog';
@@ -22,6 +22,7 @@ const WEEKS = [
 
 export function StatsPanel({ profile }: { profile: Profile }) {
   const workouts = useCompletedWorkouts();
+  const weights = useWeights();
   const { resolve, list } = useExerciseLibrary();
   const today = useToday();
   const [exId, setExId] = useState<string>('');
@@ -70,6 +71,8 @@ export function StatsPanel({ profile }: { profile: Profile }) {
       return { key: String(w.id), label: formatDate.dayMonth(w.date), long: `${formatDate.long(w.date)} · ${w.name}`, value: Math.max(0, ...sets.map((s) => s.kg ?? 0)) };
     });
   const maxSets = Math.max(1, ...data.dist.map((d) => d.sets));
+  // Latest weigh-in: each record is also shown as a multiple of body weight.
+  const bodyKg = weights?.length ? weights[weights.length - 1]!.kg : undefined;
 
   return (
     <div className="vstack">
@@ -197,6 +200,7 @@ export function StatsPanel({ profile }: { profile: Profile }) {
                   <th scope="col">Ejercicio</th>
                   <th scope="col">Registrado</th>
                   <th scope="col">1RM estimado</th>
+                  {bodyKg && <th scope="col">Tu peso</th>}
                 </tr>
               </thead>
               <tbody>
@@ -207,6 +211,7 @@ export function StatsPanel({ profile }: { profile: Profile }) {
                       {formatNumber(rec.maxKg!.value, 2)} kg × {rec.maxKg!.detail?.replace(' reps', '')}
                     </td>
                     <td>{rec.est1RM ? `≈ ${formatNumber(rec.est1RM.value, 1)} kg` : '—'}</td>
+                    {bodyKg && <td>{formatNumber(rec.maxKg!.value / bodyKg, 2)}×</td>}
                   </tr>
                 ))}
               </tbody>
@@ -214,6 +219,7 @@ export function StatsPanel({ profile }: { profile: Profile }) {
           </div>
           <p className="t-small t-muted" style={{ marginTop: 8 }}>
             «Registrado» es lo que levantaste de verdad; el 1RM es una estimación (fórmula de Epley) y no se ha medido.
+            {bodyKg && ` «Tu peso» compara lo registrado con tu último pesaje (${formatNumber(bodyKg, 1)} kg).`}
           </p>
         </GlassCard>
       )}

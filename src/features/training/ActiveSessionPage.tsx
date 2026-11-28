@@ -38,6 +38,7 @@ import { AdaptSheet, PlateSheet, SwapSheet } from '../coach/SessionSheets';
 import { ExercisePicker } from './ExercisePicker';
 import { WorkoutEditor, type SessionTool } from './WorkoutEditor';
 import './training.css';
+import { useWakeLock } from '@/ui/useWakeLock';
 
 function beep() {
   try {
@@ -62,6 +63,8 @@ function beep() {
 
 export default function ActiveSessionPage() {
   const active = useActiveWorkout();
+  // The screen stays on while a session is open, so the phone never locks between sets.
+  useWakeLock(!!active);
   const history = useCompletedWorkouts();
   const { resolve, list } = useExerciseLibrary();
   const profile = useProfile();

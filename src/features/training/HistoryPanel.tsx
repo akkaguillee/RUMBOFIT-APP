@@ -1,4 +1,4 @@
-import { Clock, Copy, Dumbbell, History, Layers, Pencil, Play, Trash2, Trophy } from 'lucide-react';
+import { Clock, Copy, Dumbbell, FileUp, History, Layers, Pencil, Play, Trash2, Trophy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useCompletedWorkouts, useExerciseLibrary } from '@/db/hooks';
@@ -18,12 +18,14 @@ import { Sheet } from '@/ui/Sheet';
 import { toast, toastError } from '@/ui/toast';
 import { MuscleMap } from './bodymap/MuscleMap';
 import { formatSet } from './format';
+import { HistoryImportSheet } from './HistoryImportSheet';
 
 export function HistoryPanel({ profile }: { profile: Profile }) {
   const workouts = useCompletedWorkouts();
   const { resolve } = useExerciseLibrary();
   const [params, setParams] = useSearchParams();
   const selectedId = params.get('w') ? Number(params.get('w')) : null;
+  const [importing, setImporting] = useState(false);
   const selected = workouts?.find((w) => w.id === selectedId) ?? null;
 
   const groups = useMemo(() => {
@@ -44,16 +46,29 @@ export function HistoryPanel({ profile }: { profile: Profile }) {
   };
 
   if (!workouts) return null;
+  const importer = <HistoryImportSheet open={importing} onClose={() => setImporting(false)} />;
   if (!workouts.length) {
     return (
       <div className="glass card">
         <EmptyState icon={<History />} title="Aún no hay entrenamientos" text="Cuando completes tu primera sesión aparecerá aquí, con sus series, duración y volumen." />
+        <div className="hist-import__cta">
+          <Button variant="secondary" icon={<FileUp />} onClick={() => setImporting(true)}>
+            Importar de Strong, Hevy o FitNotes
+          </Button>
+        </div>
+        {importer}
       </div>
     );
   }
 
   return (
     <div className="vstack-lg">
+      <div className="hist-import__bar">
+        <Button variant="ghost" size="sm" icon={<FileUp />} onClick={() => setImporting(true)}>
+          Importar historial
+        </Button>
+      </div>
+      {importer}
       {groups.map(([week, list]) => (
         <section key={week} aria-label={`Semana del ${formatDate.long(week)}`}>
           <div className="section-head">
