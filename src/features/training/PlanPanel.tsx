@@ -82,128 +82,130 @@ export function PlanPanel({ profile }: { profile: Profile }) {
   };
 
   return (
-    <div className="split">
+    <>
       <CoachEntry hasPlan={hasPlan || templates.length > 0} />
-      <TodaySession
-        profile={profile}
-        today={today}
-        active={active}
-        history={history}
-        todayPlan={todayPlan}
-        todayTemplate={todayTemplate}
-        hasTemplates={templates.length > 0}
-        onStart={(fn) => void go(fn)}
-        onPickTemplate={() => setTplPicker(true)}
-        onLogPast={() => setPastOpen(true)}
-      />
+      <div className="split">
+        <TodaySession
+          profile={profile}
+          today={today}
+          active={active}
+          history={history}
+          todayPlan={todayPlan}
+          todayTemplate={todayTemplate}
+          hasTemplates={templates.length > 0}
+          onStart={(fn) => void go(fn)}
+          onPickTemplate={() => setTplPicker(true)}
+          onLogPast={() => setPastOpen(true)}
+        />
 
-      <GlassCard aria-labelledby="plan-title">
-        <div className="card__head">
-          <h2 id="plan-title" className="card__title">
-            <Dumbbell aria-hidden="true" /> Plan semanal
-          </h2>
-          {draft && (
-            <Button
-              size="sm"
-              onClick={async () => {
-                await savePlan(draft);
-                setDraft(null);
-                toast('Plan guardado');
-              }}
-            >
-              Guardar plan
-            </Button>
-          )}
-        </div>
-        {!shown ? (
-          <div className="vstack" style={{ gap: 12 }}>
-            <p className="t-small">
-              Organiza tu semana. Te proponemos una distribución según los días que indicaste ({profile.trainingDays.length || 0} por semana); es solo un
-              ejemplo editable.
-            </p>
-            <ButtonLink to="/entreno/coach/plan" icon={<Wand2 />}>
-              Crear mi plan con el coach
-            </ButtonLink>
-            <Button variant="secondary" onClick={() => setDraft(suggestPlan(profile.trainingDays))}>
-              Ver sugerencia rápida
-            </Button>
-            <Button variant="secondary" icon={<Plus />} onClick={() => setEditDay({ weekday: wd, label: '', muscleGroups: [], rest: false })}>
-              Empezar desde cero
-            </Button>
+        <GlassCard aria-labelledby="plan-title">
+          <div className="card__head">
+            <h2 id="plan-title" className="card__title">
+              <Dumbbell aria-hidden="true" /> Plan semanal
+            </h2>
+            {draft && (
+              <Button
+                size="sm"
+                onClick={async () => {
+                  await savePlan(draft);
+                  setDraft(null);
+                  toast('Plan guardado');
+                }}
+              >
+                Guardar plan
+              </Button>
+            )}
           </div>
-        ) : (
-          <>
-            {draft && <p className="callout callout--accent" style={{ marginBottom: 12 }}>Sugerencia sin guardar. Toca un día para ajustarlo y guarda el plan cuando te convenza.</p>}
-            <ul className="plan-week">
-              {Array.from({ length: 7 }, (_, i) => shown.find((p) => p.weekday === i) ?? { weekday: i, label: '', muscleGroups: [], rest: true }).map((d) => {
-                const tpl = d.templateId !== undefined ? templates.find((t) => t.id === d.templateId) : undefined;
-                return (
-                  <li key={d.weekday}>
-                    <button
-                      type="button"
-                      className="plan-day"
-                      data-today={d.weekday === wd}
-                      data-rest={d.rest}
-                      onClick={() => setEditDay(d)}
-                      aria-label={`${WEEKDAY_LABELS[d.weekday]}: ${d.rest ? 'descanso' : d.label || 'entrenamiento'}. Editar`}
-                    >
-                      <span className="plan-day__wd">{d.rest ? <Moon aria-hidden="true" style={{ width: 18 }} /> : WEEKDAY_LABELS[d.weekday]!.slice(0, 1)}</span>
-                      <span className="grow">
-                        <span className="list-row__title" style={{ display: 'block' }}>
-                          {WEEKDAY_LABELS[d.weekday]}
-                          {d.weekday === wd ? ' · hoy' : ''}
+          {!shown ? (
+            <div className="vstack" style={{ gap: 12 }}>
+              <p className="t-small">
+                Organiza tu semana. Te proponemos una distribución según los días que indicaste ({profile.trainingDays.length || 0} por semana); es solo un
+                ejemplo editable.
+              </p>
+              <ButtonLink to="/entreno/coach/plan" icon={<Wand2 />}>
+                Crear mi plan con el coach
+              </ButtonLink>
+              <Button variant="secondary" onClick={() => setDraft(suggestPlan(profile.trainingDays))}>
+                Ver sugerencia rápida
+              </Button>
+              <Button variant="secondary" icon={<Plus />} onClick={() => setEditDay({ weekday: wd, label: '', muscleGroups: [], rest: false })}>
+                Empezar desde cero
+              </Button>
+            </div>
+          ) : (
+            <>
+              {draft && <p className="callout callout--accent" style={{ marginBottom: 12 }}>Sugerencia sin guardar. Toca un día para ajustarlo y guarda el plan cuando te convenza.</p>}
+              <ul className="plan-week">
+                {Array.from({ length: 7 }, (_, i) => shown.find((p) => p.weekday === i) ?? { weekday: i, label: '', muscleGroups: [], rest: true }).map((d) => {
+                  const tpl = d.templateId !== undefined ? templates.find((t) => t.id === d.templateId) : undefined;
+                  return (
+                    <li key={d.weekday}>
+                      <button
+                        type="button"
+                        className="plan-day"
+                        data-today={d.weekday === wd}
+                        data-rest={d.rest}
+                        onClick={() => setEditDay(d)}
+                        aria-label={`${WEEKDAY_LABELS[d.weekday]}: ${d.rest ? 'descanso' : d.label || 'entrenamiento'}. Editar`}
+                      >
+                        <span className="plan-day__wd">{d.rest ? <Moon aria-hidden="true" style={{ width: 18 }} /> : WEEKDAY_LABELS[d.weekday]!.slice(0, 1)}</span>
+                        <span className="grow">
+                          <span className="list-row__title" style={{ display: 'block' }}>
+                            {WEEKDAY_LABELS[d.weekday]}
+                            {d.weekday === wd ? ' · hoy' : ''}
+                          </span>
+                          <span className="list-row__sub truncate" style={{ display: 'block' }}>
+                            {d.rest ? 'Descanso o recuperación' : [d.label, tpl ? `Plantilla: ${tpl.name}` : ''].filter(Boolean).join(' · ') || d.muscleGroups.map(muscleShort).join(' · ') || 'Entrenamiento'}
+                          </span>
                         </span>
-                        <span className="list-row__sub truncate" style={{ display: 'block' }}>
-                          {d.rest ? 'Descanso o recuperación' : [d.label, tpl ? `Plantilla: ${tpl.name}` : ''].filter(Boolean).join(' · ') || d.muscleGroups.map(muscleShort).join(' · ') || 'Entrenamiento'}
-                        </span>
-                      </span>
-                      <ChevronRight aria-hidden="true" style={{ width: 18, color: 'var(--text-3)' }} />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        )}
-        <PlanTools hasTemplates={templates.length > 0} />
-      </GlassCard>
+                        <ChevronRight aria-hidden="true" style={{ width: 18, color: 'var(--text-3)' }} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+          <PlanTools hasTemplates={templates.length > 0} />
+        </GlassCard>
 
-      <PlanDaySheet
-        day={editDay}
-        templates={templates.map((t) => ({ id: t.id!, name: t.name }))}
-        onClose={() => setEditDay(null)}
-        onSave={async (d) => {
-          if (draft) {
-            setDraft(draft.map((x) => (x.weekday === d.weekday ? d : x)));
-          } else {
-            await saveDay(d);
-          }
-          setEditDay(null);
-        }}
-      />
+        <PlanDaySheet
+          day={editDay}
+          templates={templates.map((t) => ({ id: t.id!, name: t.name }))}
+          onClose={() => setEditDay(null)}
+          onSave={async (d) => {
+            if (draft) {
+              setDraft(draft.map((x) => (x.weekday === d.weekday ? d : x)));
+            } else {
+              await saveDay(d);
+            }
+            setEditDay(null);
+          }}
+        />
 
-      <Sheet open={tplPicker} onClose={() => setTplPicker(false)} title="Empezar desde plantilla">
-        <ul className="list">
-          {templates.map((t) => (
-            <li key={t.id}>
-              <button type="button" className="pick-row" onClick={() => go(() => startFromTemplate(t))}>
-                <span className="grow">
-                  <span className="list-row__title" style={{ display: 'block' }}>
-                    {t.name}
+        <Sheet open={tplPicker} onClose={() => setTplPicker(false)} title="Empezar desde plantilla">
+          <ul className="list">
+            {templates.map((t) => (
+              <li key={t.id}>
+                <button type="button" className="pick-row" onClick={() => go(() => startFromTemplate(t))}>
+                  <span className="grow">
+                    <span className="list-row__title" style={{ display: 'block' }}>
+                      {t.name}
+                    </span>
+                    <span className="list-row__sub">
+                      {t.exercises.length} ejercicios · {t.muscleGroups.map(muscleShort).join(' · ')}
+                    </span>
                   </span>
-                  <span className="list-row__sub">
-                    {t.exercises.length} ejercicios · {t.muscleGroups.map(muscleShort).join(' · ')}
-                  </span>
-                </span>
-                <Play aria-hidden="true" style={{ width: 18, color: 'var(--accent-text)' }} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Sheet>
+                  <Play aria-hidden="true" style={{ width: 18, color: 'var(--accent-text)' }} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
 
-      <PastWorkoutSheet open={pastOpen} onClose={() => setPastOpen(false)} />
-    </div>
+        <PastWorkoutSheet open={pastOpen} onClose={() => setPastOpen(false)} />
+      </div>
+    </>
   );
 }
 
