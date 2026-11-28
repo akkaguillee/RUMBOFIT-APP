@@ -58,6 +58,8 @@ export default defineConfig(({ mode }) => {
                   if (/node_modules\/(motion|framer-motion|motion-dom|motion-utils)\//.test(id)) return 'motion';
                   if (/node_modules\/(dexie|dexie-react-hooks)\//.test(id)) return 'data';
                   if (id.includes('lucide-react')) return 'icons';
+                  // Rumbi's engine loads with Rumbi, never at start-up.
+                  if (/node_modules\/(@bible-strong|ajv|fast-deep-equal|fast-uri|json-schema-traverse|require-from-string)\//.test(id)) return 'avatar';
                   return 'vendor';
                 },
               },

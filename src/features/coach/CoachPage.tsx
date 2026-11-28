@@ -132,7 +132,7 @@ export default function CoachPage() {
           <ArrowLeft />
         </IconButton>
         <div className="coach-head__who">
-          <Mascot expression={busy ? 'thinking' : 'happy'} size={40} />
+          <Mascot expression="happy" state={busy ? 'thinking' : undefined} size={40} />
           <div>
             <h1 className="coach-head__name">Coach Rumbi</h1>
             <p className="coach-head__state">
@@ -174,7 +174,7 @@ export default function CoachPage() {
           {busy && (
             <motion.div className="coach-msg coach-msg--coach" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
               <span className="coach-msg__avatar" aria-hidden="true">
-                <Mascot expression="thinking" size={30} />
+                <Mascot expression="thinking" state="thinking" size={30} />
               </span>
               <div className="coach-bubble coach-bubble--typing" role="status">
                 <span className="coach-typing" aria-hidden="true">

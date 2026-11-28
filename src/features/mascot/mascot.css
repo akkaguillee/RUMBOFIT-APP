@@ -1,28 +1,10 @@
 /* ── Rumbi ──────────────────────────────────────────────────────────────
-   A pearl sphere lit from the top left, with a rim light and a soft glow
-   in the interface accent. All movement comes from the JavaScript rig
-   (rig.ts): this file only sets colours and the tap target.
+   The character is drawn and moved by the avatar engine (an inline SVG,
+   Mascot.tsx). This file sizes the box, lays a soft ground shadow and an
+   accent glow under it, and sets the tap target.
    ────────────────────────────────────────────────────────────────────── */
 
 .mascot {
-  --mascot-hi: #fbfbfd;
-  --mascot-mid: #e4e4eb;
-  --mascot-lo: #b3b4c1;
-  --mascot-edge: #8d8e9f;
-  --mascot-ink: #111218;
-  --mascot-rim: var(--acc);
-  --mascot-rim-mid: 0.32;
-  --mascot-rim-edge: 0.92;
-  --mascot-glow: var(--acc);
-  --mascot-glow-a: 0.5;
-  --mascot-glow-b: 0.22;
-  --mascot-warm: #ff9e8a;
-  --mascot-cool: #a3bcff;
-  --mascot-shadow: #000000;
-  --mascot-shadow-a: 0.6;
-  --mascot-edge-line: rgba(255, 255, 255, 0.35);
-  --mascot-badge-ring: var(--surface-solid);
-
   position: relative;
   width: var(--mascot-size, 72px);
   height: var(--mascot-size, 72px);
@@ -34,20 +16,40 @@
   border-radius: 50%;
   background: none;
   color: inherit;
+  isolation: isolate;
 }
 
-:root[data-theme='light'] .mascot {
-  --mascot-mid: #e9e7f0;
-  --mascot-lo: #c3bfd0;
-  --mascot-edge: #a19bb3;
-  --mascot-ink: #15121a;
-  --mascot-rim-mid: 0.3;
-  --mascot-rim-edge: 0.85;
-  --mascot-glow-a: 0.34;
-  --mascot-glow-b: 0.14;
-  --mascot-shadow: #2a1d52;
-  --mascot-shadow-a: 0.32;
-  --mascot-edge-line: rgba(42, 29, 82, 0.1);
+/* Ground shadow and a halo in the accent: static, so they cost nothing per frame. */
+.mascot::before {
+  content: '';
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 2%;
+  height: 9%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.42), transparent);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.mascot::after {
+  content: '';
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--acc) 34%, transparent), transparent 72%);
+  filter: blur(calc(var(--mascot-size, 72px) * 0.08));
+  z-index: -2;
+  pointer-events: none;
+}
+
+:root[data-theme='light'] .mascot::before {
+  background: radial-gradient(closest-side, rgba(42, 29, 82, 0.22), transparent);
+}
+
+:root[data-theme='light'] .mascot::after {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--acc) 22%, transparent), transparent 72%);
 }
 
 .mascot__svg {
@@ -58,30 +60,15 @@
   pointer-events: none;
 }
 
-.mascot__edge {
-  fill: none;
-  stroke: var(--mascot-edge-line);
-  stroke-width: 0.6;
-}
-
-.mascot__eyes {
-  fill: var(--mascot-ink);
-}
-
-.mascot__badge rect {
-  fill: var(--accent);
-  stroke: var(--mascot-badge-ring);
-  stroke-width: 1.8;
-}
-
-.mascot__badge circle {
-  fill: var(--on-accent);
-}
-
 .mascot--interactive {
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
+}
+
+.mascot--interactive:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
