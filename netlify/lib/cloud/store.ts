@@ -1,3 +1,5 @@
+import { getStore } from '@netlify/blobs';
+
 /**
  * The storage the cloud functions need, behind a small interface so the same
  * code runs on Netlify Blobs in production and in memory in the tests.
@@ -29,9 +31,11 @@ export interface KV {
   delete(key: string): Promise<void>;
 }
 
-/** Netlify Blobs, opened per request so the deploy's credentials are picked up. */
+/**
+ * Netlify Blobs, opened per request so the deploy's credentials are picked up.
+ * Imported statically: the function bundler only packs what it can see.
+ */
 export async function blobsKV(name: string): Promise<KV> {
-  const { getStore } = await import('@netlify/blobs');
   const store = getStore({ name, consistency: 'strong' });
   const conditions = (o?: WriteOptions) => (o?.onlyIfNew ? { onlyIfNew: true } : o?.onlyIfMatch ? { onlyIfMatch: o.onlyIfMatch } : {});
   return {
