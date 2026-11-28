@@ -23,6 +23,8 @@ const Progress = lazy(() => import('@/features/progress/ProgressPage'));
 const Calendar = lazy(() => import('@/features/calendar/CalendarPage'));
 const Training = lazy(() => import('@/features/training/TrainingPage'));
 const ActiveSession = lazy(() => import('@/features/training/ActiveSessionPage'));
+const Coach = lazy(() => import('@/features/coach/CoachPage'));
+const CoachIntake = lazy(() => import('@/features/coach/IntakePage'));
 const Habits = lazy(() => import('@/features/habits/HabitsPage'));
 const FoodScanner = lazy(() => import('@/features/food/ScannerPage'));
 const Milestones = lazy(() => import('@/features/milestones/MilestonesPage'));
@@ -38,6 +40,7 @@ function prefetchSections() {
     void import('@/features/calendar/CalendarPage');
     void import('@/features/training/TrainingPage');
     void import('@/features/training/ActiveSessionPage');
+    void import('@/features/coach/CoachPage');
     void import('@/features/habits/HabitsPage');
     void import('@/features/food/ScannerPage');
     void import('@/features/milestones/MilestonesPage');
@@ -53,7 +56,7 @@ function Shell({ profile }: { profile: Profile }) {
   const location = useLocation();
   const section = sectionOf(location.pathname);
   // Full-screen routes inside a section get their own key so they animate in and out like a section.
-  const key = ['/entreno/sesion', '/habitos/escaner'].find((p) => location.pathname.startsWith(p)) ?? section;
+  const key = ['/entreno/sesion', '/entreno/coach/plan', '/entreno/coach', '/habitos/escaner'].find((p) => location.pathname.startsWith(p)) ?? section;
   return (
     <div className="shell">
       <Sidebar profile={profile} />
@@ -69,6 +72,8 @@ function Shell({ profile }: { profile: Profile }) {
                   <Route path="/calendario" element={<Calendar />} />
                   <Route path="/entreno" element={<Training />} />
                   <Route path="/entreno/sesion" element={<ActiveSession />} />
+                  <Route path="/entreno/coach" element={<Coach />} />
+                  <Route path="/entreno/coach/plan" element={<CoachIntake />} />
                   <Route path="/habitos" element={<Habits />} />
                   <Route path="/habitos/escaner" element={<FoodScanner />} />
                   <Route path="/hitos" element={<Milestones />} />

@@ -110,6 +110,7 @@ const EXERCISE_MUSCLES: Record<string, Mapping> = {
   'push-up': [['chest'], ['front-delts', 'triceps', 'abs']],
   'dips-chest': [['chest'], ['triceps', 'front-delts']],
   'machine-chest-press': [['chest'], ['front-delts', 'triceps']],
+  'diamond-push-up': [['triceps'], ['chest', 'front-delts']],
   // Espalda
   'lat-pulldown': [['lats'], ['biceps', 'traps', 'rear-delts']],
   'seated-cable-row': [['lats', 'traps'], ['rear-delts', 'biceps']],
@@ -120,6 +121,10 @@ const EXERCISE_MUSCLES: Record<string, Mapping> = {
   't-bar-row': [['lats', 'traps'], ['rear-delts', 'biceps']],
   'straight-arm-pulldown': [['lats'], ['triceps']],
   'back-extension': [['lower-back'], ['glutes', 'hamstrings']],
+  'chin-up': [['lats', 'biceps'], ['traps', 'rear-delts']],
+  'inverted-row': [['lats', 'traps'], ['rear-delts', 'biceps', 'abs']],
+  'band-row': [['lats', 'traps'], ['rear-delts', 'biceps']],
+  superman: [['lower-back'], ['glutes', 'hamstrings']],
   // Hombros
   'overhead-press': [['front-delts'], ['side-delts', 'triceps', 'traps']],
   'db-shoulder-press': [['front-delts'], ['side-delts', 'triceps']],
@@ -127,6 +132,8 @@ const EXERCISE_MUSCLES: Record<string, Mapping> = {
   'rear-delt-fly': [['rear-delts'], ['traps']],
   'face-pull': [['rear-delts'], ['traps']],
   'cable-lateral-raise': [['side-delts'], ['front-delts', 'traps']],
+  'pike-push-up': [['front-delts'], ['triceps', 'side-delts']],
+  'band-pull-apart': [['rear-delts'], ['traps']],
   // Bíceps
   'biceps-curl': [['biceps'], ['forearms']],
   'hammer-curl': [['biceps'], ['forearms']],
@@ -152,6 +159,7 @@ const EXERCISE_MUSCLES: Record<string, Mapping> = {
   'side-plank': [['obliques'], ['abs']],
   'cable-crunch': [['abs'], ['obliques']],
   'ab-wheel': [['abs'], ['obliques', 'lats']],
+  'mountain-climber': [['abs'], ['obliques', 'quads', 'front-delts']],
   // Cuádriceps
   squat: [['quads', 'glutes'], ['adductors', 'lower-back']],
   'leg-press': [['quads'], ['glutes', 'adductors']],
@@ -160,11 +168,14 @@ const EXERCISE_MUSCLES: Record<string, Mapping> = {
   'bulgarian-split-squat': [['quads', 'glutes'], ['adductors', 'hamstrings']],
   'goblet-squat': [['quads', 'glutes'], ['adductors']],
   'hack-squat': [['quads'], ['glutes', 'adductors']],
+  'bodyweight-squat': [['quads', 'glutes'], ['adductors']],
+  'reverse-lunge': [['quads', 'glutes'], ['adductors', 'hamstrings']],
   // Isquiotibiales
   'leg-curl': [['hamstrings'], ['calves']],
   'romanian-deadlift': [['hamstrings', 'glutes'], ['lower-back']],
   'good-morning': [['hamstrings', 'lower-back'], ['glutes']],
   'nordic-curl': [['hamstrings']],
+  'single-leg-rdl': [['hamstrings', 'glutes'], ['lower-back']],
   // Glúteos
   'hip-thrust': [['glutes'], ['hamstrings']],
   'glute-bridge': [['glutes'], ['hamstrings']],

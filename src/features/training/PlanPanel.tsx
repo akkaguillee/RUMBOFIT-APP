@@ -6,7 +6,7 @@ import { exerciseEntry, logPastWorkout, savePlan, startFromTemplate } from '@/db
 import { formatMinutes, todayKey, weekdayIndex, WEEKDAY_LABELS } from '@/domain/dates';
 import { MUSCLE_GROUPS, muscleShort } from '@/domain/training/catalog';
 import type { MuscleGroup, PlanDay, Profile, WorkoutExercise } from '@/domain/types';
-import { Button } from '@/ui/Button';
+import { Button, ButtonLink } from '@/ui/Button';
 import { cheer } from '@/ui/cheer';
 import { GlassCard } from '@/ui/GlassCard';
 import { SelectField, TextField } from '@/ui/Field';
@@ -14,6 +14,7 @@ import { Sheet } from '@/ui/Sheet';
 import { Switch } from '@/ui/Switch';
 import { toast, toastError } from '@/ui/toast';
 import { useToday } from '@/ui/useToday';
+import { CoachEntry, PlanTools } from '../coach/PlanTools';
 import { ExercisePicker } from './ExercisePicker';
 import { parseDuration } from './format';
 import { TodaySession } from './TodaySession';
@@ -82,6 +83,7 @@ export function PlanPanel({ profile }: { profile: Profile }) {
 
   return (
     <div className="split">
+      <CoachEntry hasPlan={hasPlan || templates.length > 0} />
       <TodaySession
         profile={profile}
         today={today}
@@ -119,8 +121,11 @@ export function PlanPanel({ profile }: { profile: Profile }) {
               Organiza tu semana. Te proponemos una distribución según los días que indicaste ({profile.trainingDays.length || 0} por semana); es solo un
               ejemplo editable.
             </p>
-            <Button icon={<Wand2 />} onClick={() => setDraft(suggestPlan(profile.trainingDays))}>
-              Ver sugerencia
+            <ButtonLink to="/entreno/coach/plan" icon={<Wand2 />}>
+              Crear mi plan con el coach
+            </ButtonLink>
+            <Button variant="secondary" onClick={() => setDraft(suggestPlan(profile.trainingDays))}>
+              Ver sugerencia rápida
             </Button>
             <Button variant="secondary" icon={<Plus />} onClick={() => setEditDay({ weekday: wd, label: '', muscleGroups: [], rest: false })}>
               Empezar desde cero
@@ -160,6 +165,7 @@ export function PlanPanel({ profile }: { profile: Profile }) {
             </ul>
           </>
         )}
+        <PlanTools hasTemplates={templates.length > 0} />
       </GlassCard>
 
       <PlanDaySheet

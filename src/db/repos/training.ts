@@ -10,6 +10,8 @@ import type {
   WorkoutExercise,
   WorkoutTemplate,
 } from '@/domain/types';
+import { defaultIncrement } from '@/domain/plan/equipment';
+import { nextTarget, recentSessions } from '@/domain/plan/progression';
 import { assertRange, assertText, LIMITS, ValidationError } from '@/domain/validation';
 import { db, type StoredCustomExercise } from '../db';
 import { makeResolver, scheduleSync } from '../sync';
@@ -189,18 +191,35 @@ export async function startWorkout(input: StartWorkoutInput): Promise<number> {
   return (await db.workouts.add(workout)) as number;
 }
 
+/**
+ * Starts a routine with today's targets already filled in: the load and reps
+ * come from the last time each exercise was trained and its progression rule,
+ * with the reason shown next to the exercise.
+ */
 export async function startFromTemplate(template: WorkoutTemplate): Promise<number> {
+  const [history, custom] = await Promise.all([db.workouts.where('status').equals('completed').toArray(), db.exercises.toArray()]);
+  const resolve = makeResolver(custom);
   return startWorkout({
     name: template.name,
     templateId: template.id,
     muscleGroups: template.muscleGroups,
-    exercises: template.exercises.map((t) =>
-      exerciseEntry(
+    exercises: template.exercises.map((t) => {
+      const ex = resolve(t.exerciseId);
+      const measure = ex?.measure ?? 'weight_reps';
+      const sessions = recentSessions(history, t.exerciseId, template.id);
+      const planned = t.progression !== undefined || t.repsMax !== undefined;
+      const target = sessions.length || planned ? nextTarget(t, measure, sessions, t.incKg ?? defaultIncrement(t.exerciseId, ex?.muscle ?? 'full_body')) : null;
+      const entry = exerciseEntry(
         t.exerciseId,
-        Array.from({ length: t.sets }, () => ({ reps: t.reps, kg: t.kg, durationSec: t.durationSec })),
+        Array.from({ length: t.sets }, () => ({
+          reps: target?.reps ?? t.reps,
+          kg: target ? target.kg : t.kg,
+          durationSec: target?.durationSec ?? t.durationSec,
+        })),
         t.restSec,
-      ),
-    ),
+      );
+      return { ...entry, cue: t.note, subs: t.subs?.length ? t.subs : undefined, target: target?.reason };
+    }),
   });
 }
 

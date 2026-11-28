@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { idbFactoryProxy, keyRangeProxy } from './backend';
 import type { GoalSnapshot } from '@/domain/achievements/metrics';
+import type { CoachMessage } from '@/domain/coach/types';
 import type {
   AchievementUnlock,
   BmiRecord,
@@ -43,6 +44,7 @@ export class RumboDB extends Dexie {
   snapshots!: EntityTable<GoalSnapshot, 'date'>;
   settings!: EntityTable<Setting, 'key'>;
   meals!: EntityTable<MealEntry, 'id'>;
+  coach!: EntityTable<CoachMessage, 'id'>;
 
   constructor(name = 'rumbo') {
     super(name, { indexedDB: idbFactoryProxy, IDBKeyRange: keyRangeProxy });
@@ -65,6 +67,8 @@ export class RumboDB extends Dexie {
     });
     // v2 adds the food log; existing tables and records are untouched.
     this.version(2).stores({ meals: '++id, date' });
+    // v3 adds the conversation with the coach.
+    this.version(3).stores({ coach: '++id, at' });
   }
 }
 
@@ -87,6 +91,7 @@ export const ALL_TABLES = [
   'snapshots',
   'settings',
   'meals',
+  'coach',
 ] as const;
 
 export type TableName = (typeof ALL_TABLES)[number];

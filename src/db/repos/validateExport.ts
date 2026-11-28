@@ -67,6 +67,9 @@ const mealOrigin = oneOf('photo', 'barcode', 'manual');
 const workoutExercise = (e: unknown) => obj(e) && str(e.uid) && str(e.exerciseId) && num(e.restSec) && arrOf(e.sets, set);
 const templateExercise = (e: unknown) => obj(e) && str(e.exerciseId) && num(e.sets) && num(e.restSec);
 
+const coachRole = oneOf('user', 'coach');
+const coachKind = oneOf('text', 'intake', 'plan', 'review', 'debrief', 'adapt', 'error');
+
 const ROW_CHECKS: Record<TableName, (r: Row) => boolean> = {
   profile: (r) =>
     r.id === 'me' &&
@@ -133,6 +136,7 @@ const ROW_CHECKS: Record<TableName, (r: Row) => boolean> = {
     mealOrigin(r.origin) &&
     num(r.createdAt) &&
     num(r.updatedAt),
+  coach: (r) => autoId(r.id) && coachRole(r.role) && coachKind(r.kind) && str(r.text) && num(r.at) && optObj(r.proposal) && (r.changes === undefined || Array.isArray(r.changes)),
 };
 
 /** Fields that must be unique within a table (primary keys and unique indexes). */
@@ -153,6 +157,7 @@ const UNIQUE: Partial<Record<TableName, string[]>> = {
   snapshots: ['date'],
   settings: ['key'],
   meals: ['id'],
+  coach: ['id'],
 };
 
 export const TABLE_LABELS: Record<TableName, string> = {
@@ -172,6 +177,7 @@ export const TABLE_LABELS: Record<TableName, string> = {
   snapshots: 'los objetivos diarios',
   settings: 'los ajustes',
   meals: 'las comidas',
+  coach: 'la conversación con el coach',
 };
 
 /** Returns the first table with an invalid or duplicated row, or null if all rows are valid. */

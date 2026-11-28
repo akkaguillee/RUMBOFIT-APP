@@ -247,6 +247,12 @@ export interface WorkoutExercise {
   restSec: number;
   notes?: string;
   sets: SetEntry[];
+  /** Technique cue from the routine, shown while training. */
+  cue?: string;
+  /** Backup exercises from the routine for when the machine is taken. */
+  subs?: string[];
+  /** Today's target and why (from the progression rules). */
+  target?: string;
 }
 
 export interface Workout {
@@ -272,6 +278,9 @@ export interface Workout {
   updatedAt: number;
 }
 
+/** How the next session's target moves (see domain/plan/progression). */
+export type ProgressionRule = 'double' | 'linear' | 'none';
+
 export interface TemplateExercise {
   exerciseId: string;
   sets: number;
@@ -279,7 +288,22 @@ export interface TemplateExercise {
   kg?: number;
   durationSec?: number;
   restSec: number;
+  /** Rep range for double progression: reps climb from min to max, then the load goes up. */
+  repsMin?: number;
+  repsMax?: number;
+  progression?: ProgressionRule;
+  /** Load step in kg when the target goes up (default from the equipment). */
+  incKg?: number;
+  /** Short technique cue shown during the session. */
+  note?: string;
+  /** Why this exercise is in the plan (written by the coach or the plan builder). */
+  why?: string;
+  /** Backup exercises for when the machine or rack is taken. */
+  subs?: string[];
 }
+
+/** Where a routine came from. */
+export type TemplateSource = 'manual' | 'coach' | 'builder' | 'starter' | 'import';
 
 export interface WorkoutTemplate {
   id?: number;
@@ -287,6 +311,11 @@ export interface WorkoutTemplate {
   muscleGroups: MuscleGroup[];
   exercises: TemplateExercise[];
   notes?: string;
+  source?: TemplateSource;
+  /** Plan this routine belongs to, when it was created from one. */
+  planId?: string;
+  /** What this day is for. */
+  why?: string;
   createdAt: number;
   updatedAt: number;
 }

@@ -67,6 +67,9 @@ export const EXERCISE_CATALOG: Def[] = [
     caution: 'Evita bajar más allá de lo que tus hombros toleren cómodamente.',
   }),
   e('machine-chest-press', 'Press de pecho en máquina', 'chest', 'Máquina', 'weight_reps', 'Espalda apoyada y empuje sin bloquear los codos de golpe.'),
+  e('diamond-push-up', 'Flexiones diamante', 'triceps', 'Peso corporal', 'reps', 'Manos juntas bajo el pecho y codos pegados al cuerpo.', {
+    secondary: ['chest'],
+  }),
 
   // Espalda
   e('lat-pulldown', 'Jalón al pecho', 'back', 'Polea', 'weight_reps', 'Lleva la barra a la parte alta del pecho tirando con los codos.', {
@@ -92,6 +95,18 @@ export const EXERCISE_CATALOG: Def[] = [
   e('back-extension', 'Hiperextensiones', 'back', 'Banco romano', 'reps', 'Movimiento controlado sin hiperextender la zona lumbar.', {
     secondary: ['glutes', 'hamstrings'],
   }),
+  e('chin-up', 'Dominadas supinas', 'back', 'Barra fija', 'reps', 'Palmas hacia ti; sube llevando el pecho a la barra.', {
+    secondary: ['biceps'],
+  }),
+  e('inverted-row', 'Remo invertido', 'back', 'Barra baja / anillas', 'reps', 'Cuerpo rígido como en una plancha; lleva el pecho a la barra.', {
+    secondary: ['biceps', 'shoulders'],
+  }),
+  e('band-row', 'Remo con banda elástica', 'back', 'Banda', 'reps', 'Ancla la banda a la altura del pecho y junta las escápulas al tirar.', {
+    secondary: ['biceps'],
+  }),
+  e('superman', 'Superman', 'back', 'Peso corporal', 'reps', 'Boca abajo, eleva brazos y piernas a la vez sin forzar el cuello.', {
+    secondary: ['glutes'],
+  }),
 
   // Hombros
   e('overhead-press', 'Press militar', 'shoulders', 'Barra', 'weight_reps', 'Glúteos y abdomen activos; empuja la barra en línea recta.', {
@@ -104,6 +119,12 @@ export const EXERCISE_CATALOG: Def[] = [
   e('rear-delt-fly', 'Pájaros (aperturas posteriores)', 'shoulders', 'Mancuernas', 'weight_reps', 'Torso inclinado y movimiento lento hacia los lados.'),
   e('face-pull', 'Face pull', 'shoulders', 'Polea', 'weight_reps', 'Tira de la cuerda hacia la cara separando las manos.', { secondary: ['back'] }),
   e('cable-lateral-raise', 'Elevación lateral en polea', 'shoulders', 'Polea', 'weight_reps', 'Tensión constante; evita balancear el torso.'),
+  e('pike-push-up', 'Flexiones pica', 'shoulders', 'Peso corporal', 'reps', 'Cadera alta en V invertida; baja la cabeza entre las manos.', {
+    secondary: ['triceps'],
+  }),
+  e('band-pull-apart', 'Aperturas con banda', 'shoulders', 'Banda', 'reps', 'Brazos rectos a la altura del pecho; separa la banda juntando escápulas.', {
+    secondary: ['back'],
+  }),
 
   // Bíceps
   e('biceps-curl', 'Curl de bíceps', 'biceps', 'Mancuernas', 'weight_reps', 'Codos fijos junto al torso; baja de forma controlada.'),
@@ -139,6 +160,9 @@ export const EXERCISE_CATALOG: Def[] = [
   e('ab-wheel', 'Rueda abdominal', 'core', 'Rueda', 'reps', 'Avanza solo hasta donde puedas mantener la espalda neutra.', {
     caution: 'Exigente para la zona lumbar: progresa poco a poco.',
   }),
+  e('mountain-climber', 'Escaladores', 'core', 'Peso corporal', 'time', 'Manos bajo los hombros; lleva las rodillas al pecho sin subir la cadera.', {
+    secondary: ['cardio'],
+  }),
 
   // Cuádriceps
   e('squat', 'Sentadilla', 'quads', 'Barra', 'weight_reps', 'Rodillas en la línea de los pies y espalda neutra.', {
@@ -155,6 +179,12 @@ export const EXERCISE_CATALOG: Def[] = [
   }),
   e('goblet-squat', 'Sentadilla goblet', 'quads', 'Mancuerna / kettlebell', 'weight_reps', 'Peso pegado al pecho y codos entre las rodillas.'),
   e('hack-squat', 'Sentadilla hack', 'quads', 'Máquina', 'weight_reps', 'Espalda apoyada; profundidad controlada.'),
+  e('bodyweight-squat', 'Sentadilla sin peso', 'quads', 'Peso corporal', 'reps', 'Pies a la anchura de los hombros; baja controlado con el pecho alto.', {
+    secondary: ['glutes'],
+  }),
+  e('reverse-lunge', 'Zancada atrás', 'quads', 'Peso corporal / mancuernas', 'reps', 'Paso largo hacia atrás; la rodilla delantera sigue la línea del pie.', {
+    secondary: ['glutes', 'hamstrings'],
+  }),
 
   // Isquiotibiales
   e('leg-curl', 'Curl femoral', 'hamstrings', 'Máquina', 'weight_reps', 'Cadera pegada al banco; sube y baja controlado.'),
@@ -165,6 +195,9 @@ export const EXERCISE_CATALOG: Def[] = [
     caution: 'Empieza con poca carga y aprende bien el patrón.',
   }),
   e('nordic-curl', 'Curl nórdico', 'hamstrings', 'Peso corporal', 'reps', 'Baja lo más lento posible; ayúdate con las manos.'),
+  e('single-leg-rdl', 'Peso muerto a una pierna', 'hamstrings', 'Peso corporal / mancuerna', 'reps', 'Cadera atrás y espalda neutra; la pierna libre sube en línea con el tronco.', {
+    secondary: ['glutes'],
+  }),
 
   // Glúteos
   e('hip-thrust', 'Hip thrust', 'glutes', 'Barra', 'weight_reps', 'Barbilla recogida; extiende la cadera apretando glúteos.', {
