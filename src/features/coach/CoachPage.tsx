@@ -242,10 +242,10 @@ export default function CoachPage() {
         ) : (
           <p className="coach-offline">
             {ai === false
-              ? 'El chat con IA aún no está activado en el servidor. Mientras tanto puedes crear, importar y guardar planes, y analizar tus entrenos en tu dispositivo.'
+              ? 'El chat con IA aún no está activo. Crear, importar y analizar funcionan en tu dispositivo.'
               : ai === null
                 ? 'Comprobando el coach…'
-                : 'Para chatear con el coach con IA, acepta qué datos se envían desde «Crear mi plan» o el menú del coach.'}
+                : 'Para chatear con el coach con IA, actívalo desde el menú (···) y acepta qué datos se envían.'}
           </p>
         )}
       </div>

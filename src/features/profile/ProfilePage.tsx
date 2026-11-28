@@ -503,7 +503,7 @@ function DataSection() {
           </p>
         ) : (
           <p className="t-small">
-            Tus datos se guardan solo en este dispositivo (IndexedDB del navegador). Lo único que sale de él es lo que envía el escáner de alimentos cuando lo usas (la foto, el nombre del alimento o el código de barras), solo para analizarlo y sin guardarlo. Si borras los datos del navegador
+            Tus datos se guardan solo en este dispositivo (IndexedDB del navegador). Solo salen de él dos cosas, y solo cuando las usas: lo que envía el escáner de alimentos (la foto, el nombre del alimento o el código de barras) para analizarlo, y lo que envía el coach con IA, si le das permiso (tus respuestas, tu plan, tus entrenamientos y tu peso, nunca tu nombre ni tu foto) para responderte. Ninguno de los dos lo guarda. Si borras los datos del navegador
             los perderás, así que haz copias de seguridad de vez en cuando.
           </p>
         )}
