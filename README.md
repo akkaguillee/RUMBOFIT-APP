@@ -151,7 +151,7 @@ Sin clave de Anthropic, el escáner lo avisa antes de hacer la foto y ofrece el 
 
 ## Pendiente / dependencias externas
 
-- **Cuenta y sincronización:** probadas con el código real del servidor sobre un almacén en memoria y en navegadores reales; contra Netlify Blobs se comprueban al publicar. Por diseño no hay recuperación por email (no se envían correos): sin la contraseña ni el código de recuperación no se puede entrar.
+- **Cuenta y sincronización:** probadas con el código real del servidor sobre un almacén en memoria, en navegadores reales y en producción (crear cuenta en un móvil, entrar en un ordenador y recibir los datos, y eliminar la cuenta). Por diseño no hay recuperación por email (no se envían correos): sin la contraseña ni el código de recuperación no se puede entrar.
 - **Apple Salud / Health Connect / relojes:** no disponibles en web; los pasos se registran manualmente.
 - **Notificaciones y consejos programados:** no implementados (no hay backend ni procesos en segundo plano; los consejos se eligen solo mientras la app está abierta). Harían falta: un backend con cuentas y consentimiento explícito para enviar un resumen mínimo y anonimizado del contexto; una tarea programada en el servidor que reutilice las mismas reglas de seguridad; un service worker, permiso de notificaciones pedido tras una acción del usuario, envío push desde el servidor, registro de suscripciones por dispositivo y ajustes de horario silencioso y límite diario. En iOS, las notificaciones web solo funcionan con la app añadida a la pantalla de inicio, y la versión en un solo archivo HTML abierta desde el disco no puede tener service worker.
 - **Guías animadas de ejercicios:** pendiente (no incluido en esta entrega).
