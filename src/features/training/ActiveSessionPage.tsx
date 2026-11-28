@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Clock, Dumbbell, Flag, Layers, Pause, PersonStanding, Play, Plus, SkipForward, Trash2, Trophy } from 'lucide-react';
+import { Check, ChevronRight, Clock, Dumbbell, Flag, Layers, MessageCircleQuestion, Pause, PersonStanding, Play, Plus, SkipForward, Trash2, Trophy } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -34,8 +34,9 @@ import { Sheet } from '@/ui/Sheet';
 import { toast, toastError } from '@/ui/toast';
 import { useNow } from '@/ui/useNow';
 import { MuscleMap } from './bodymap/MuscleMap';
+import { AdaptSheet, PlateSheet, SwapSheet } from '../coach/SessionSheets';
 import { ExercisePicker } from './ExercisePicker';
-import { WorkoutEditor } from './WorkoutEditor';
+import { WorkoutEditor, type SessionTool } from './WorkoutEditor';
 import './training.css';
 
 function beep() {
@@ -70,6 +71,7 @@ export default function ActiveSessionPage() {
   const [finishOpen, setFinishOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [summary, setSummary] = useState<{ workout: Workout; prs: PersonalBest[] } | null>(null);
+  const [tool, setTool] = useState<{ kind: SessionTool; uid?: string } | null>(null);
   const now = useNow(1000, !!active);
 
   // Rest timer end: alert once, then clear (works after reopening the app too).
@@ -179,6 +181,7 @@ export default function ActiveSessionPage() {
           excludeId={id}
           mode="live"
           onSetDone={(ex) => ex.restSec > 0 && void startRest(id, ex.restSec)}
+          onTool={(kind, ex) => setTool({ kind, uid: ex.uid })}
         />
       )}
 
@@ -221,6 +224,20 @@ export default function ActiveSessionPage() {
         )}
       </AnimatePresence>
 
+      <SwapSheet
+        open={tool?.kind === 'swap'}
+        onClose={() => setTool(null)}
+        exercise={active.exercises.find((e) => e.uid === tool?.uid) ?? null}
+        inSession={active.exercises.map((e) => e.exerciseId)}
+        resolve={resolve}
+        onSwap={(fn) => void mutateExercises(id, fn)}
+      />
+      <PlateSheet
+        open={tool?.kind === 'plates'}
+        onClose={() => setTool(null)}
+        initialKg={active.exercises.find((e) => e.uid === tool?.uid)?.sets.find((s) => !s.done)?.kg}
+      />
+      <AdaptSheet open={tool?.kind === 'ask'} onClose={() => setTool(null)} workout={active} focusUid={tool?.uid} resolve={resolve} />
       <Sheet open={mapOpen} onClose={() => setMapOpen(false)} wide title="Músculos de la sesión" description="Se actualiza con cada serie que completas.">
         {muscles && profile && <MuscleMap figure={figureFor(profile)} data={{ mode: 'session', session: muscles, scope: 'esta sesión' }} library={list} />}
       </Sheet>
@@ -427,6 +444,9 @@ function SessionSummary({ summary, onDone }: { summary: { workout: Workout; prs:
             </Button>
           </div>
         )}
+        <ButtonLink to={`/entreno/coach?accion=analizar&entreno=${workout.id}`} variant="secondary" block icon={<MessageCircleQuestion />} style={{ marginBottom: 8 }}>
+          Analizar con el coach
+        </ButtonLink>
         <Button block size="lg" onClick={onDone}>
           Listo
         </Button>

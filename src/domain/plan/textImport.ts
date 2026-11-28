@@ -362,7 +362,7 @@ export function parsePlanText(input: string, opts: { library?: readonly Pick<Exe
     proposal: {
       source: 'import',
       name: 'Plan importado',
-      summary: `${proposalRoutines.length} ${proposalRoutines.length === 1 ? 'rutina' : 'rutinas'} leídas de tu texto.${review.length ? ' Revisa los ejercicios marcados antes de guardarlo.' : ''}`,
+      summary: `${proposalRoutines.length === 1 ? 'Una rutina leída' : `${proposalRoutines.length} rutinas leídas`} de tu texto.${review.length ? ' Revisa los ejercicios marcados antes de guardarlo.' : ''}`,
       basedOn: 'el plan que has pegado',
       week,
       routines: proposalRoutines,

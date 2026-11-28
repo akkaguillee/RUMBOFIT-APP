@@ -2,7 +2,7 @@ import { canDo, ALL_KIT } from '../plan/equipment';
 import { nextTarget, recentSessions } from '../plan/progression';
 import { EXERCISE_CATALOG } from '../training/catalog';
 import { completedSets, personalBestsIn, totalSets, workoutVolume, type ExerciseResolver } from '../training/stats';
-import type { Exercise, Workout, WorkoutTemplate } from '../types';
+import type { Exercise, Workout, WorkoutExercise, WorkoutTemplate } from '../types';
 import { formatInt } from '../units';
 import type { AdaptReason, Debrief, SessionChange } from './types';
 
@@ -128,4 +128,33 @@ export function localDebrief(w: Workout, history: readonly Workout[], resolve: E
   const headline =
     ratio === 1 && prs.length ? 'Sesión completa y con récord: así se avanza.' : ratio === 1 ? 'Sesión completa. Constancia de la buena.' : ratio >= 0.7 ? 'Buena sesión, con margen para completarla entera.' : 'Has venido y has entrenado: eso ya cuenta.';
   return { score, headline, good, watch, next };
+}
+
+/** Alternatives for an exercise: the routine's backups first, then the same group and way of measuring. */
+export function alternativesFor(exerciseId: string, inSession: readonly string[], resolve: Resolve, subs?: readonly string[], limit = 6): string[] {
+  const taken = new Set(inSession);
+  const me = resolve(exerciseId);
+  const out: string[] = [];
+  for (const s of subs ?? []) if (!taken.has(s) && resolve(s) && !out.includes(s)) out.push(s);
+  if (me) {
+    for (const e of EXERCISE_CATALOG) {
+      if (out.length >= limit) break;
+      if (e.id !== exerciseId && e.muscle === me.muscle && e.measure === me.measure && !taken.has(e.id) && !out.includes(e.id)) out.push(e.id);
+    }
+  }
+  return out.slice(0, limit);
+}
+
+/** Moves the unfinished sets of an exercise to another one; logged sets stay where they were. */
+export function swapOpenSets(exercises: readonly WorkoutExercise[], uid: string, to: string, makeUid: () => string): WorkoutExercise[] {
+  const ex = exercises.find((e) => e.uid === uid);
+  if (!ex) return [...exercises];
+  const done = ex.sets.filter((s) => s.done);
+  const open = ex.sets.filter((s) => !s.done);
+  if (!done.length) return exercises.map((e) => (e.uid === uid ? { ...e, exerciseId: to, sets: e.sets.map((s) => ({ ...s, kg: undefined })), target: undefined, cue: undefined } : e));
+  const idx = exercises.findIndex((e) => e.uid === uid);
+  const moved: WorkoutExercise = { uid: makeUid(), exerciseId: to, restSec: ex.restSec, sets: open.map((s) => ({ ...s, uid: makeUid(), kg: undefined })) };
+  const list = exercises.map((e) => (e.uid === uid ? { ...e, sets: done } : e));
+  list.splice(idx + 1, 0, moved);
+  return list;
 }

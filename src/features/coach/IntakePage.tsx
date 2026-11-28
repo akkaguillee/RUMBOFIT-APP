@@ -17,7 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useProfile } from '@/db/hooks';
 import { giveCoachConsent, saveIntake, useCoachConsent, useIntake } from '@/db/repos/coach';
@@ -78,15 +78,16 @@ export default function IntakePage() {
   const [params] = useSearchParams();
   const editing = params.get('editar') === '1';
   const navigate = useNavigate();
-  const [answers, setAnswers] = useState<PlanIntake | null>(null);
+  const [edited, setEdited] = useState<PlanIntake | null>(null);
   const [index, setIndex] = useState(0);
   const [useAi, setUseAi] = useState(true);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (answers || profile === undefined || saved === undefined) return;
-    setAnswers(intakeFromProfile(profile ?? undefined, saved ?? undefined));
-  }, [answers, profile, saved]);
+  // First answers come from the saved questionnaire or the profile; edits take over from there.
+  const initial = useMemo(
+    () => (profile === undefined || saved === undefined ? null : intakeFromProfile(profile ?? undefined, saved ?? undefined)),
+    [profile, saved],
+  );
+  const answers = edited ?? initial;
 
   const steps = useMemo<Step[]>(() => {
     const base: Step[] = ['goal', 'experience', 'days', 'length', 'equipment', 'focus', 'limits', 'extras'];
@@ -96,7 +97,7 @@ export default function IntakePage() {
   if (!answers || consent === undefined) return <Loader />;
   const step = steps[Math.min(index, steps.length - 1)]!;
   const last = index >= steps.length - 1;
-  const set = (patch: Partial<PlanIntake>) => setAnswers((a) => (a ? { ...a, ...patch } : a));
+  const set = (patch: Partial<PlanIntake>) => setEdited((a) => ({ ...(a ?? answers), ...patch }));
   const questionSteps: Step[] = steps.filter((s) => s !== 'consent');
   const qIndex = questionSteps.indexOf(step);
   const optional = step === 'focus' || step === 'limits' || step === 'extras';
@@ -165,9 +166,9 @@ export default function IntakePage() {
             {step === 'consent' && (
               <ConsentStep
                 onAccept={async () => {
+                  // With consent saved the consent screen leaves the list, so the same index is now the first question.
                   await giveCoachConsent();
                   setUseAi(true);
-                  setIndex(index + 1);
                 }}
                 onDevice={() => {
                   setUseAi(false);

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Check, Copy, History, MoreHorizontal, Plus, Timer, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Copy, Disc3, History, Lightbulb, MessageCircleQuestion, MoreHorizontal, Plus, Repeat2, Target, Timer, Trash2, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { newSet } from '@/db/repos/training';
@@ -21,9 +21,16 @@ interface EditorProps {
   excludeId?: number;
   mode: 'live' | 'log';
   onSetDone?: (exercise: WorkoutExercise) => void;
+  /** Live tools: change the exercise, plate maths, ask the coach. */
+  onTool?: (tool: SessionTool, exercise: WorkoutExercise) => void;
 }
 
-export function WorkoutEditor({ exercises, onChange, resolve, history, excludeId, mode, onSetDone }: EditorProps) {
+export type SessionTool = 'swap' | 'plates' | 'ask';
+
+/** A barbell lift, where plate maths helps. */
+const isBarbell = (e?: Exercise) => !!e && e.measure === 'weight_reps' && /^barra(?! fija| baja)/i.test(e.equipment);
+
+export function WorkoutEditor({ exercises, onChange, resolve, history, excludeId, mode, onSetDone, onTool }: EditorProps) {
   const current = mode === 'live' ? exercises.find((ex) => ex.sets.some((s) => !s.done))?.uid : undefined;
   return (
     <div className="vstack">
@@ -47,6 +54,7 @@ export function WorkoutEditor({ exercises, onChange, resolve, history, excludeId
               mode={mode}
               current={current === ex.uid}
               onSetDone={onSetDone}
+              onTool={onTool}
             />
           </motion.div>
         ))}
@@ -65,9 +73,10 @@ interface CardProps {
   mode: 'live' | 'log';
   current: boolean;
   onSetDone?: (exercise: WorkoutExercise) => void;
+  onTool?: (tool: SessionTool, exercise: WorkoutExercise) => void;
 }
 
-function ExerciseCard({ ex, index, count, exercise, previous, onChange, mode, current, onSetDone }: CardProps) {
+function ExerciseCard({ ex, index, count, exercise, previous, onChange, mode, current, onSetDone, onTool }: CardProps) {
   const [editing, setEditing] = useState(false);
   const measure: ExerciseMeasure = exercise?.measure ?? 'weight_reps';
   const done = ex.sets.filter((s) => s.done).length;
@@ -138,6 +147,35 @@ function ExerciseCard({ ex, index, count, exercise, previous, onChange, mode, cu
           <IconButton label="Quitar ejercicio" size="sm" onClick={() => onChange((exs) => exs.filter((e) => e.uid !== ex.uid))} style={{ marginLeft: 'auto' }}>
             <Trash2 />
           </IconButton>
+        </div>
+      )}
+
+      {mode === 'live' && ex.target && done < ex.sets.length && (
+        <p className="coach-target">
+          <Target aria-hidden="true" />
+          <span>
+            <b>Objetivo de hoy.</b> {ex.target}
+          </span>
+        </p>
+      )}
+      {mode === 'live' && ex.cue && (
+        <p className="coach-cue">
+          <Lightbulb aria-hidden="true" /> {ex.cue}
+        </p>
+      )}
+      {mode === 'live' && onTool && done < ex.sets.length && (
+        <div className="coach-tools">
+          <button type="button" className="coach-tool pressable" onClick={() => onTool('swap', ex)}>
+            <Repeat2 aria-hidden="true" /> {ex.subs?.length ? 'Máquina ocupada' : 'Cambiar ejercicio'}
+          </button>
+          {isBarbell(exercise) && (
+            <button type="button" className="coach-tool pressable" onClick={() => onTool('plates', ex)}>
+              <Disc3 aria-hidden="true" /> Discos
+            </button>
+          )}
+          <button type="button" className="coach-tool pressable" onClick={() => onTool('ask', ex)}>
+            <MessageCircleQuestion aria-hidden="true" /> Pregunta al coach
+          </button>
         </div>
       )}
 

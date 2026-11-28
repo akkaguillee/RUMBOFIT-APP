@@ -1,6 +1,6 @@
 import { findCatalogExercise, muscleLabel } from '../training/catalog';
 import type { MuscleGroup, ProgressionRule } from '../types';
-import { canDo, kitLabel, type Kit } from './equipment';
+import { ALL_KIT, canDo, kitLabel, type Kit } from './equipment';
 import { EXPERIENCE_LABEL, GOAL_LABEL, scheduleDays, type PlanExperience, type PlanGoal, type PlanIntake } from './intake';
 import { routineMinutes, type PlanProposal, type ProposalExercise, type ProposalRoutine } from './proposal';
 import { matchExercise } from './textImport';
@@ -575,7 +575,12 @@ export function buildPlan(intake: PlanIntake, opts: BuildOptions = {}): PlanProp
   const week: (string | null)[] = Array.from({ length: 7 }, () => null);
   days.forEach((d, i) => (week[d] = routines[i]?.key ?? null));
 
-  const kitText = intake.equipment.length ? intake.equipment.map(kitLabel).join(', ').toLowerCase() : 'solo tu peso corporal';
+  const kitText =
+    intake.equipment.length >= ALL_KIT.length - 1
+      ? 'el material de un gimnasio'
+      : intake.equipment.length
+        ? intake.equipment.map(kitLabel).join(', ').toLowerCase()
+        : 'solo tu peso corporal';
   const parts = [
     `${days.length} ${days.length === 1 ? 'día' : 'días'} por semana con ${split.label}, pensado para «${GOAL_LABEL[intake.goal].toLowerCase()}».`,
     `Sesiones de unos ${intake.sessionMin} minutos con ${kitText}.`,

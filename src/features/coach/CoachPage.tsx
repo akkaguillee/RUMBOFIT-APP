@@ -56,8 +56,9 @@ export default function CoachPage() {
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState('');
   const [refining, setRefining] = useState<PlanProposal | null>(null);
-  const [importOpen, setImportOpen] = useState(false);
-  const [startersOpen, setStartersOpen] = useState(false);
+  // Deep links from other screens: ?accion=importar, ?accion=inicio, ?accion=analizar&entreno=12.
+  const [importOpen, setImportOpen] = useState(() => params.get('accion') === 'importar');
+  const [startersOpen, setStartersOpen] = useState(() => params.get('accion') === 'inicio');
   const [menuOpen, setMenuOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
@@ -71,21 +72,20 @@ export default function CoachPage() {
     endRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'end' });
   }, [count, busy?.label, reduce]);
 
-  // Deep links from other screens: ?accion=analizar&entreno=12, ?accion=importar, ?accion=inicio.
+  const handled = useRef(false);
   useEffect(() => {
     const action = params.get('accion');
-    if (!action || ai === null) return;
-    setParams({}, { replace: true });
-    if (action === 'importar') setImportOpen(true);
-    else if (action === 'inicio') setStartersOpen(true);
-    else if (action === 'analizar') {
-      const id = Number(params.get('entreno'));
-      void (async () => {
+    if (!action || ai === null || consent === undefined || handled.current) return;
+    handled.current = true;
+    const id = Number(params.get('entreno'));
+    void (async () => {
+      if (action === 'analizar') {
         const target = Number.isFinite(id) && id > 0 ? id : await lastWorkoutId();
         if (target) await debriefWorkout(target, aiReady);
-      })();
-    }
-  }, [params, setParams, ai, aiReady]);
+      }
+      setParams({}, { replace: true });
+    })();
+  }, [params, setParams, ai, aiReady, consent]);
 
   if (messages === undefined || templates === undefined || consent === undefined) return <Loader />;
 

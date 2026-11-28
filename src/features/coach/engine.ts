@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { db } from '@/db/db';
 import { addCoachMessage, coachMessages, loadIntake, saveIntake, updateCoachMessage } from '@/db/repos/coach';
 import { applyPlanChangesToDb, applyProposal, readPlanFile, type ApplyOptions } from '@/db/repos/plan';
@@ -9,7 +9,7 @@ import { localAdapt, localDebrief } from '@/domain/coach/local';
 import { buildPayload, type CoachRequest, type PayloadInput } from '@/domain/coach/payload';
 import type { AdaptReason, CoachMessage, PlanChange, SessionChange } from '@/domain/coach/types';
 import { todayKey, WEEKDAY_SHORT } from '@/domain/dates';
-import { kitLabel } from '@/domain/plan/equipment';
+import { ALL_KIT, kitLabel } from '@/domain/plan/equipment';
 import { buildPlan } from '@/domain/plan/generator';
 import { EXPERIENCE_LABEL, GOAL_LABEL, PLACE_OPTIONS, type PlanIntake } from '@/domain/plan/intake';
 import type { PlanProposal } from '@/domain/plan/proposal';
@@ -64,13 +64,9 @@ export function useCoachBusy(): Busy | null {
 /** True or false once known; null while asking the server. */
 export function useAiAvailable(): boolean | null {
   const value = useSyncExternalStore(subscribe, () => aiStatus);
-  const [asked, setAsked] = useState(false);
   useEffect(() => {
-    if (!asked && aiStatus === null) {
-      setAsked(true);
-      void refreshCoachStatus();
-    }
-  }, [asked]);
+    if (aiStatus === null) void refreshCoachStatus();
+  }, []);
   return value;
 }
 
@@ -125,7 +121,11 @@ export function intakeSummary(i: PlanIntake): string {
     `${i.daysPerWeek} ${i.daysPerWeek === 1 ? 'día' : 'días'} por semana${days}`,
     `${i.sessionMin} min por sesión`,
     place.toLowerCase(),
-    i.equipment.length ? `material: ${i.equipment.map(kitLabel).join(', ').toLowerCase()}` : 'sin material',
+    i.equipment.length >= ALL_KIT.length - 1
+      ? 'todo el material de un gimnasio'
+      : i.equipment.length
+        ? `material: ${i.equipment.map(kitLabel).join(', ').toLowerCase()}`
+        : 'sin material',
   ];
   if (i.focus.length) parts.push(`prioridad: ${i.focus.map((m) => muscleLabel(m).toLowerCase()).join(', ')}`);
   if (i.limitations) parts.push(`limitaciones: ${i.limitations}`);

@@ -1,6 +1,6 @@
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useWeights } from '@/db/hooks';
 import { getActiveWorkout } from '@/db/repos/training';
 import { addWater } from '@/db/repos/tracking';
@@ -360,8 +360,11 @@ function RumbiDock({ hidden, onOpen }: DockProps) {
 export function RumbiAssistant({ profile }: { profile: Profile }) {
   const prefs = useRumbiPrefs();
   const navigate = useNavigate();
+  const location = useLocation();
   const weights = useWeights();
   const [open, setOpen] = useState(false);
+  // Rumbi is already in the conversation on the coach screens.
+  const onCoach = location.pathname.startsWith('/entreno/coach');
   const [log, setLog] = useState<QuickLog | null>(null);
   const u = unitsApi(profile.units);
 
@@ -379,7 +382,7 @@ export function RumbiAssistant({ profile }: { profile: Profile }) {
 
   return (
     <>
-      <RumbiDock hidden={open} onOpen={() => setOpen(true)} />
+      <RumbiDock hidden={open || onCoach} onOpen={() => setOpen(true)} />
       <RumbiPanel
         open={open}
         onClose={() => setOpen(false)}
