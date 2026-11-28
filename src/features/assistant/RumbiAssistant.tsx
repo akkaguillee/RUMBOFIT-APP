@@ -21,7 +21,9 @@ import { setRumbiPrefs, useRumbiPrefs } from './prefs';
 import { RumbiPanel, type QuickLog } from './RumbiPanel';
 import './assistant.css';
 
-const SIZE = 56;
+/** The disc, and Rumbi inside it with room all round (its feet and headband never reach the rim). */
+const SIZE = 64;
+const MASCOT_SIZE = 52;
 /** Rumbi tucks into the edge after this long without being touched. */
 const IDLE_MS = 2800;
 const FIRST_IDLE_MS = 4500;
@@ -343,7 +345,7 @@ function RumbiDock({ hidden, onOpen }: DockProps) {
           }}
         >
           <span className="rumbi-fab__disc" aria-hidden="true" />
-          <Mascot handle={mascot} expression={face} size={SIZE - 8} paused={tucked && !dragging && !beat} className="rumbi-fab__mascot" />
+          <Mascot handle={mascot} expression={face} size={MASCOT_SIZE} paused={tucked && !dragging && !beat} className="rumbi-fab__mascot" />
           <span id="rumbi-fab-hint" className="sr-only">
             Arrástralo o usa las flechas para moverlo.
           </span>

@@ -11,8 +11,8 @@
   z-index: var(--z-assistant);
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 64px;
+  height: 64px;
   padding: 0;
   border-radius: 50%;
   touch-action: none;
@@ -68,6 +68,8 @@
 .rumbi-fab__mascot {
   position: relative;
   pointer-events: none;
+  /* Optical centre: the trainers make the drawing bottom-heavy, so it sits a touch high. */
+  translate: 0 -3px;
 }
 
 .rumbi-fab:focus-visible {
