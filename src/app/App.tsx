@@ -6,6 +6,7 @@ import { syncAchievements } from '@/db/sync';
 import type { Profile } from '@/domain/types';
 import { UnlockCelebration } from '@/features/milestones/UnlockCelebration';
 import { StreakCelebration } from '@/features/streak/StreakCelebration';
+import { useCloudStatus } from '@/cloud/status';
 import { Loader } from '@/ui/Loader';
 import { ToastViewport } from '@/ui/ToastViewport';
 import { sectionOf } from './nav';
@@ -32,6 +33,7 @@ const ProfilePage = lazy(() => import('@/features/profile/ProfilePage'));
 const About = lazy(() => import('@/features/about/AboutPage'));
 const Onboarding = lazy(() => import('@/features/onboarding/OnboardingPage'));
 const RumbiAssistant = lazy(() => import('@/features/assistant/RumbiAssistant'));
+const CloudGlobal = lazy(() => import('@/features/cloud/CloudGlobal'));
 
 /** Warm up the other sections once the app is idle so navigation never waits on a chunk. */
 function prefetchSections() {
@@ -54,6 +56,8 @@ function prefetchSections() {
 
 function Shell({ profile }: { profile: Profile }) {
   const location = useLocation();
+  // The account's notices (and the sync code they need) only load with an account.
+  const cloudOn = useCloudStatus().state !== 'off';
   const section = sectionOf(location.pathname);
   // Full-screen routes inside a section get their own key so they animate in and out like a section.
   const key = ['/entreno/sesion', '/entreno/coach/plan', '/entreno/coach', '/habitos/escaner'].find((p) => location.pathname.startsWith(p)) ?? section;
@@ -89,6 +93,7 @@ function Shell({ profile }: { profile: Profile }) {
       <TabBar />
       <Suspense fallback={null}>
         <RumbiAssistant profile={profile} />
+        {cloudOn && <CloudGlobal />}
       </Suspense>
     </div>
   );

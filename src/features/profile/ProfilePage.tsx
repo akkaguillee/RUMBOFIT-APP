@@ -20,6 +20,8 @@ import { Page, PageHead } from '@/ui/Page';
 import { AccentPicker } from '@/ui/AccentPicker';
 import { Segmented } from '@/ui/Segmented';
 import { Sheet } from '@/ui/Sheet';
+import { AccountSection } from '@/features/cloud/AccountSection';
+import { useCloudStatus } from '@/cloud/status';
 import { Switch } from '@/ui/Switch';
 import { toast, toastError } from '@/ui/toast';
 import { resetRumbiPosition, setRumbiPrefs, useRumbiPrefs } from '../assistant/prefs';
@@ -81,6 +83,7 @@ function ProfileContent({ profile }: { profile: Profile }) {
 
       {/* Each form starts from the saved values: a new key when they change elsewhere (units, an imported copy…), so no field keeps a stale value. */}
       <div className="profile-grid">
+        <AccountSection />
         <PersonalForm
           key={[profile.name, profile.age, profile.ageRecordedOn, profile.sex, profile.units, profile.heightCm].join('|')}
           profile={profile}
@@ -487,6 +490,7 @@ function AppearanceSection({ profile }: { profile: Profile }) {
 
 function DataSection() {
   const navigate = useNavigate();
+  const synced = useCloudStatus().state !== 'off';
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<ExportFile | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -500,6 +504,12 @@ function DataSection() {
           <p className="t-small">
             <strong>Modo temporal:</strong> ahora mismo no se puede guardar en este dispositivo, así que todo se borrará al cerrar o recargar.
             Descarga una copia de seguridad antes de salir para restaurarla después. Tus registros no se envían a ningún servidor.
+          </p>
+        ) : synced ? (
+          <p className="t-small">
+            Tus datos se guardan en este dispositivo y, cifrados de extremo a extremo, en tu cuenta, para tenerlos iguales en tus otros dispositivos. Además, solo salen dos
+            cosas, y solo cuando las usas: lo que envía el escáner de alimentos (la foto, el nombre del alimento o el código de barras) para analizarlo, y lo que envía
+            el coach con IA, si le das permiso, para responderte. Ninguno de los dos lo guarda.
           </p>
         ) : (
           <p className="t-small">
@@ -551,7 +561,7 @@ function DataSection() {
         open={pending !== null}
         onClose={() => setPending(null)}
         title="¿Restaurar esta copia?"
-        message={`Se reemplazarán todos los datos actuales por los de la copia del ${pending ? new Date(pending.exportedAt).toLocaleString('es-ES') : ''}.`}
+        message={`Se reemplazarán todos los datos actuales por los de la copia del ${pending ? new Date(pending.exportedAt).toLocaleString('es-ES') : ''}.${synced ? ' Como tienes la sesión iniciada, también cambiarán en tus otros dispositivos.' : ''}`}
         confirmLabel="Restaurar"
         tone="primary"
         onConfirm={async () => {
@@ -601,7 +611,9 @@ function DataSection() {
       >
         <div className="vstack">
           <p className="t-body">
-            Se borrarán tu perfil, pesos, agua, pasos, entrenamientos, plantillas, notas e hitos de este dispositivo. Esta acción no se puede deshacer.
+            {synced
+              ? 'Se borrarán tu perfil, pesos, agua, pasos, entrenamientos, plantillas, notas e hitos de este dispositivo y, como tienes la sesión iniciada, también de tu cuenta y de tus otros dispositivos. Si solo quieres quitarlos de aquí, cierra sesión en Cuenta y sincronización y marca «Borrar también los datos de este dispositivo». Esta acción no se puede deshacer.'
+              : 'Se borrarán tu perfil, pesos, agua, pasos, entrenamientos, plantillas, notas e hitos de este dispositivo. Esta acción no se puede deshacer.'}
           </p>
           <TextField label="Escribe BORRAR para confirmar" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" data-autofocus />
         </div>

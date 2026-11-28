@@ -13,7 +13,9 @@ export type ErrorCode =
   | 'upstream'
   | 'refused'
   | 'timeout'
-  | 'not_found';
+  | 'not_found'
+  | 'unauthorized'
+  | 'conflict';
 
 const SECURITY_HEADERS = {
   'content-type': 'application/json; charset=utf-8',
@@ -67,11 +69,11 @@ export function assertMethod(req: Request, method: 'GET' | 'POST'): void {
 }
 
 /** Reads a JSON body without accepting more than `maxBytes`. */
-export async function readJson(req: Request, maxBytes: number): Promise<unknown> {
+export async function readJson(req: Request, maxBytes: number, tooLarge = 'La foto es demasiado grande.'): Promise<unknown> {
   const declared = Number(req.headers.get('content-length') ?? '0');
-  if (declared > maxBytes) throw new HttpError('too_large', 'La foto es demasiado grande.', 413);
+  if (declared > maxBytes) throw new HttpError('too_large', tooLarge, 413);
   const text = await req.text();
-  if (text.length > maxBytes) throw new HttpError('too_large', 'La foto es demasiado grande.', 413);
+  if (text.length > maxBytes) throw new HttpError('too_large', tooLarge, 413);
   try {
     return JSON.parse(text);
   } catch {

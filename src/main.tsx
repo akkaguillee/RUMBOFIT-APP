@@ -19,6 +19,7 @@ import { ErrorBoundary } from './app/ErrorBoundary';
 import { ThemeProvider } from './app/ThemeProvider';
 import { initStorage, switchToMemory } from './db/backend';
 import { db } from './db/db';
+import { cloudSupported, hasCloudHint } from './cloud/status';
 
 // iOS Safari only shows :active press states when a touch listener exists.
 document.addEventListener('touchstart', () => {}, { passive: true });
@@ -65,4 +66,6 @@ void boot().finally(() => {
       </ThemeProvider>
     </StrictMode>,
   );
+  // With an account on this device, start syncing (its code only loads then).
+  if (cloudSupported() && hasCloudHint()) void import('./cloud/runtime').then((m) => m.startCloud());
 });

@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { idbFactoryProxy, keyRangeProxy } from './backend';
+import { installIds } from './ids';
 import type { GoalSnapshot } from '@/domain/achievements/metrics';
 import type { CoachMessage } from '@/domain/coach/types';
 import type {
@@ -23,9 +24,9 @@ import type {
 export type StoredCustomExercise = CustomExercise & { archived?: boolean };
 
 /**
- * Local-first storage in IndexedDB. Data never leaves the device.
- * The schema is versioned so it can evolve (or be mirrored to a backend
- * with per-user access policies) without losing existing records.
+ * Local-first storage in IndexedDB. With an account (src/cloud) the records
+ * are also mirrored, end-to-end encrypted, to the person's other devices.
+ * The schema is versioned so it can evolve without losing existing records.
  */
 export class RumboDB extends Dexie {
   profile!: EntityTable<Profile, 'id'>;
@@ -69,6 +70,8 @@ export class RumboDB extends Dexie {
     this.version(2).stores({ meals: '++id, date' });
     // v3 adds the conversation with the coach.
     this.version(3).stores({ coach: '++id, at' });
+    // New records get ids that stay unique across the devices of an account.
+    installIds(this);
   }
 }
 

@@ -19,8 +19,9 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { RunnerMark, Wordmark } from '@/brand/Logo';
+import { cloudSupported } from '@/cloud/status';
 import { storageMode } from '@/db/backend';
 import { createProfile } from '@/db/repos/profile';
 import { describeActivity } from '@/domain/body';
@@ -56,7 +57,10 @@ import {
   type QuickActivity,
 } from './preferences';
 import { GoalMainQuestions, HabitsQuestions, MotivationQuickQuestions, QuickActivityQuestions, Reveal, TargetQuestions, type GoalAnswers } from './questions';
+import type { AuthMode } from '../cloud/AuthSheet';
 import './onboarding.css';
+
+const AuthSheet = lazy(() => import('../cloud/AuthSheet'));
 
 interface Draft {
   name: string;
@@ -164,6 +168,7 @@ export default function OnboardingPage() {
   /** «¿Empezaste antes?»: an earlier starting weight and its date, collapsed unless already answered. */
   const [startOpen, setStartOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [auth, setAuth] = useState<{ open: boolean; mode: AuthMode }>({ open: false, mode: 'login' });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [d, setD] = useState<Draft>({
@@ -631,6 +636,11 @@ export default function OnboardingPage() {
               <p className="onb__hint" aria-hidden="true">
                 Unos 2 minutos · Puedes saltar lo opcional
               </p>
+              {cloudSupported() && (
+                <button type="button" className="link-btn onb__signin" onClick={() => setAuth({ open: true, mode: 'login' })}>
+                  ¿Ya usas RUMBO en otro dispositivo? Inicia sesión
+                </button>
+              )}
             </>
           )}
           {screen === 'summary' && (
@@ -685,6 +695,11 @@ export default function OnboardingPage() {
           ))}
         </ul>
       </Sheet>
+      {auth.open && (
+        <Suspense fallback={null}>
+          <AuthSheet open={auth.open} mode={auth.mode} onModeChange={(mode) => setAuth({ open: true, mode })} onClose={() => setAuth((a) => ({ ...a, open: false }))} />
+        </Suspense>
+      )}
     </main>
   );
 

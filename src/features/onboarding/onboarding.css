@@ -311,6 +311,13 @@
   color: var(--text-3);
 }
 
+.onb__signin {
+  align-self: center;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  text-align: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .onb__medal-ring {
     animation: none;
