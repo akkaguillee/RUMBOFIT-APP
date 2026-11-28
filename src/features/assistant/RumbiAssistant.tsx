@@ -54,7 +54,8 @@ const visibleRect = (selector: string) => {
 function measureArea(): DockArea {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const margin = vw < 640 ? 8 : 18;
+  // On wide screens the disc keeps its inner edge where the content ends and grows towards the screen edge.
+  const margin = vw < 640 ? 8 : 10;
   const header = visibleRect('.topbar');
   let top = (header?.bottom ?? 0) + 10;
   const bar = document.querySelector<HTMLElement>('.session-bar');
