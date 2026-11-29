@@ -1,4 +1,4 @@
-import { Download, HeartPulse, Info, LayoutGrid, Palette, ShieldCheck, Sparkles, Target, Trash2, Upload, UserRound } from 'lucide-react';
+import { BellRing, Download, HeartPulse, Info, LayoutGrid, Palette, ShieldCheck, Sparkles, Target, Trash2, Upload, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTheme, type Effects, type Theme } from '@/app/theme';
@@ -28,6 +28,7 @@ import { useCloudStatus } from '@/cloud/status';
 import { Switch } from '@/ui/Switch';
 import { toast, toastError } from '@/ui/toast';
 import { resetRumbiPosition, setRumbiPrefs, useRumbiPrefs } from '../assistant/prefs';
+import { NotificationsSettings } from '../notifications/NotificationsSettings';
 import { DayPicker } from '../onboarding/PrefControls';
 import { activityWithDays, inputOrStored, mainGoalLabel, TARGET_NEEDS_HEIGHT, targetWeightError } from '../onboarding/preferences';
 import { SEX_OPTIONS, usesWeightGoal } from '../shared/labels';
@@ -103,6 +104,9 @@ function ProfileContent({ profile }: { profile: Profile }) {
         <HabitsForm key={[profile.waterGoalMl, profile.stepsGoal, profile.trainingDays.join(), profile.units].join('|')} profile={profile} />
         <AppearanceSection profile={profile} />
         <ModulesSection />
+        <Section icon={<BellRing aria-hidden="true" />} title="Avisos de Rumbi" id="notifs">
+          <NotificationsSettings profile={profile} />
+        </Section>
         <DataSection />
         <Section icon={<HeartPulse aria-hidden="true" />} title="Uso responsable" id="about-sec">
           <div className="vstack t-small" style={{ gap: 10 }}>

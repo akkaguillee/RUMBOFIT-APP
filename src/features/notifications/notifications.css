@@ -1,0 +1,97 @@
+/* ── Avisos de Rumbi ─────────────────────────────────────────────────── */
+.notif-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--accent-soft);
+}
+
+.notif-main__title {
+  margin: 0;
+  font-weight: var(--weight-bold);
+  color: var(--title);
+}
+
+.notif-main__text {
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.notif-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.notif-item {
+  padding: 12px 0;
+  border-top: 1px solid var(--divider);
+}
+
+.notif-item:first-child {
+  border-top: 0;
+}
+
+.notif-item__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.notif-item__title {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+  color: var(--title);
+}
+
+.notif-item__text {
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+.notif-item__when {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.notif-item__when .day-picker {
+  justify-self: stretch;
+}
+
+.input.notif-time {
+  width: 10rem;
+  min-height: 44px;
+}
+
+.notif-steps {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.notif-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-sm);
+  color: var(--text-1, var(--title));
+}
+
+.notif-steps svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--accent-text);
+}

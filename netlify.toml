@@ -4,3 +4,10 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
+
+# Rumbi's notifications: the service worker must always be fresh.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+    Service-Worker-Allowed = "/"

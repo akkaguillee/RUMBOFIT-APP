@@ -7,6 +7,7 @@ import type { Profile } from '@/domain/types';
 import { UnlockCelebration } from '@/features/milestones/UnlockCelebration';
 import { StreakCelebration } from '@/features/streak/StreakCelebration';
 import { useCloudStatus } from '@/cloud/status';
+import { resync } from '@/features/notifications/push';
 import { Loader } from '@/ui/Loader';
 import { ToastViewport } from '@/ui/ToastViewport';
 import { sectionOf } from './nav';
@@ -61,6 +62,11 @@ function Shell({ profile }: { profile: Profile }) {
   const cloudOn = useCloudStatus().state !== 'off';
   const section = sectionOf(location.pathname);
   // Full-screen routes inside a section get their own key so they animate in and out like a section.
+  // Rumbi's avisos on this device: keep the subscription and schedule current.
+  const trainingDays = profile.trainingDays;
+  useEffect(() => {
+    void resync(trainingDays);
+  }, [trainingDays]);
   const key = ['/entreno/sesion', '/entreno/coach/plan', '/entreno/coach', '/habitos/escaner'].find((p) => location.pathname.startsWith(p)) ?? section;
   return (
     <div className="shell">
