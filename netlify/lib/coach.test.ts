@@ -114,3 +114,47 @@ describe('coach job', () => {
     await expect(runCoachJob(parseJob({ task: 'plan', payload: {} }), () => undefined)).rejects.toThrow(/no está configurado/);
   });
 });
+
+describe('plans: details from the library', () => {
+  it('adds the technique cue and backups the person can do, and keeps what the model wrote', async () => {
+    const { withLibraryDetails } = await import('./coach');
+    const { EXERCISE_CATALOG } = await import('../../src/domain/training/catalog');
+    const { canDo } = await import('../../src/domain/plan/equipment');
+    const kit = ['dumbbells', 'bench'] as const;
+    const ex = EXERCISE_CATALOG.find((e) => canDo(e.id, [...kit]) && e.muscle === 'chest' && e.tip)!;
+    const res = withLibraryDetails(
+      { task: 'plan', text: '', payload: { intake: { equipment: [...kit] } } },
+      {
+        task: 'plan',
+        reply: 'ok',
+        proposal: {
+          name: 'P',
+          summary: 's',
+          basedOn: 'b',
+          source: 'coach',
+          week: [null, null, null, null, null, null, null],
+          newExercises: [],
+          routines: [
+            {
+              key: 'a',
+              name: 'A',
+              why: 'w',
+              muscleGroups: ['chest'],
+              exercises: [
+                { exerciseId: ex.id, sets: 3, restSec: 90, why: 'base' },
+                { exerciseId: ex.id, sets: 3, restSec: 90, why: 'x', note: 'Mía', subs: ['plank'] },
+              ],
+            },
+          ],
+        },
+      } as never,
+    );
+    if (res.task !== 'plan') throw new Error('task');
+    const [first, second] = res.proposal.routines[0]!.exercises;
+    expect(first!.note).toBe(ex.tip!.slice(0, 200));
+    expect(first!.subs!.length).toBeGreaterThan(0);
+    expect(first!.subs!.length).toBeLessThanOrEqual(3);
+    for (const id of first!.subs!) expect(canDo(id, [...kit])).toBe(true);
+    expect(second).toMatchObject({ note: 'Mía', subs: ['plank'] });
+  });
+});

@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { validateDebrief, validatePlanChanges, validateSessionChanges, type Checked } from '../../src/domain/coach/changes';
+import { alternativesFor } from '../../src/domain/coach/local';
 import type { Debrief, PlanChange, SessionChange } from '../../src/domain/coach/types';
 import { canDo, type Kit } from '../../src/domain/plan/equipment';
 import { validateProposal, type PlanProposal } from '../../src/domain/plan/proposal';
@@ -16,12 +17,20 @@ import { HttpError } from './http';
  */
 
 const MODEL = process.env.RUMBO_COACH_MODEL || 'claude-opus-5-5';
+/**
+ * Whole plans are long answers: they use a faster model so they finish well
+ * inside the function's time limit. Short answers (chat, debrief, adapt) keep
+ * the main model.
+ */
+const PLAN_MODEL = process.env.RUMBO_COACH_PLAN_MODEL || 'claude-sonnet-5-5';
+const LONG_TASKS: ReadonlySet<string> = new Set(['plan', 'refine', 'import', 'review']);
 type Effort = 'low' | 'medium' | 'high';
 const EFFORT: Effort = (['low', 'medium', 'high'] as const).find((e) => e === process.env.RUMBO_COACH_EFFORT) ?? 'low';
 
-/** Netlify gives a streamed function 60 s; leave room for the reply. */
-export const JOB_BUDGET_MS = 52_000;
-const REPAIR_IF_BEFORE_MS = 24_000;
+/** Netlify ends a function at 30 s on this plan; leave room to send the answer. */
+export const JOB_BUDGET_MS = 27_000;
+/** A second round to fix an invalid answer only fits when the first was quick. */
+const REPAIR_IF_BEFORE_MS = 11_000;
 
 export type CoachTask = 'plan' | 'refine' | 'chat' | 'review' | 'debrief' | 'adapt' | 'import';
 
@@ -55,8 +64,7 @@ Programming principles
 - Fit the session length: about 2.5 minutes per working set including rest, plus 6 minutes of warm-up.
 - Body-weight exercises progress by reps and then sets or a harder variation, never by adding load.
 - Starting loads (kg) only for exercises they have already logged; otherwise leave kg null so the first session sets the baseline.
-- subs are up to three library alternatives that train the same muscles with different equipment, for when a machine is taken.
-- note is one practical technique cue (setup, bracing, range, tempo) under 200 characters.
+- Each exercise's "why" is one short sentence (at most 15 words). Technique cues and backup exercises are added by the app from its library: do not write them.
 
 The week
 - "week" has exactly 7 entries, Monday first. A training day holds a routine key from this answer; a rest day holds null.
@@ -105,7 +113,7 @@ const PLAN_SCHEMA = {
             items: {
               type: 'object',
               additionalProperties: false,
-              required: ['exerciseId', 'sets', 'reps', 'repsMin', 'repsMax', 'durationSec', 'restSec', 'kg', 'progression', 'why', 'note', 'subs'],
+              required: ['exerciseId', 'sets', 'reps', 'repsMin', 'repsMax', 'durationSec', 'restSec', 'kg', 'progression', 'why'],
               properties: {
                 exerciseId: { type: 'string' },
                 sets: { type: 'integer' },
@@ -117,8 +125,6 @@ const PLAN_SCHEMA = {
                 kg: nNum,
                 progression: { type: 'string', enum: ['double', 'linear', 'none'] },
                 why: { type: 'string' },
-                note: { type: 'string' },
-                subs: { type: 'array', items: { type: 'string' } },
               },
             },
           },
@@ -295,6 +301,32 @@ export type CoachResult =
 
 const reply = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 2000) : '');
 
+const CATALOG_BY_ID = new Map(EXERCISE_CATALOG.map((e) => [e.id, e]));
+
+/**
+ * The model chooses the exercises, the dose and the reason; the technique
+ * cue and up to three backups (same muscles, equipment the person has) come
+ * from RUMBO's own library. Keeps answers short enough to arrive in time.
+ */
+export function withLibraryDetails(job: CoachJob, res: CoachResult): CoachResult {
+  if (res.task !== 'plan' && res.task !== 'refine' && res.task !== 'import') return res;
+  const intake = obj(job.payload.intake) ? job.payload.intake : undefined;
+  const kit = Array.isArray(intake?.equipment) ? (intake.equipment as Kit[]) : undefined;
+  const resolve = (id: string) => CATALOG_BY_ID.get(id);
+  const routines = res.proposal.routines.map((r) => {
+    const inRoutine = r.exercises.map((x) => x.exerciseId);
+    return {
+      ...r,
+      exercises: r.exercises.map((e) => {
+        const subs = e.subs?.length ? e.subs : alternativesFor(e.exerciseId, inRoutine, resolve, undefined, 8).filter((id) => !kit || canDo(id, kit)).slice(0, 3);
+        const tip = resolve(e.exerciseId)?.tip;
+        return { ...e, note: e.note || (tip ? tip.slice(0, 200) : undefined), subs: subs.length ? subs : undefined };
+      }),
+    };
+  });
+  return { ...res, proposal: { ...res.proposal, routines } };
+}
+
 function planState(payload: Record<string, unknown>) {
   const plan = obj(payload.plan) ? payload.plan : {};
   const routines = Array.isArray(plan.routines) ? plan.routines.filter(obj) : [];
@@ -390,7 +422,7 @@ export async function runCoachJob(job: CoachJob, onProgress: () => void): Promis
     try {
       const stream = api.beta.messages.stream(
         {
-          model: MODEL,
+          model: LONG_TASKS.has(job.task) ? PLAN_MODEL : MODEL,
           max_tokens: 16000,
           betas: ['server-side-fallback-2026-07-01'],
           fallbacks: 'default',
@@ -417,7 +449,7 @@ export async function runCoachJob(job: CoachJob, onProgress: () => void): Promis
       parsed = undefined;
     }
     const result = check(job, parsed, ids);
-    if (result.ok) return result.value;
+    if (result.ok) return withLibraryDetails(job, result.value);
     if (round === 1 || Date.now() - started > REPAIR_IF_BEFORE_MS) {
       console.error('[coach] invalid answer', job.task, result.errors.slice(0, 3));
       throw new HttpError('upstream', 'La respuesta del coach no era válida. Inténtalo de nuevo.', 502);
