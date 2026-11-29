@@ -9,16 +9,17 @@ export function workoutElapsedSec(w: Pick<Workout, 'accumulatedSec' | 'runningSi
   return Math.floor(w.accumulatedSec + running);
 }
 
-export function setVolume(set: SetEntry, measure: ExerciseMeasure): number {
+/** Load × reps of a completed set; reps counted per side count for both sides. */
+export function setVolume(set: SetEntry, measure: ExerciseMeasure, perSide = false): number {
   if (!set.done || measure !== 'weight_reps') return 0;
-  return (set.kg ?? 0) * (set.reps ?? 0);
+  return (set.kg ?? 0) * (set.reps ?? 0) * (perSide ? 2 : 1);
 }
 
 export function workoutVolume(w: Workout, resolve: ExerciseResolver): number {
   let total = 0;
   for (const ex of w.exercises) {
     const measure = resolve(ex.exerciseId)?.measure ?? 'weight_reps';
-    for (const s of ex.sets) total += setVolume(s, measure);
+    for (const s of ex.sets) total += setVolume(s, measure, ex.perSide);
   }
   return Math.round(total);
 }

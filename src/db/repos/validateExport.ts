@@ -29,7 +29,7 @@ const units = oneOf('metric', 'imperial');
 const weekday = (v: unknown) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 6;
 const autoId = (v: unknown) => v === undefined || (Number.isInteger(v) && (v as number) > 0);
 
-const setKind = oneOf('warmup', 'normal', 'drop', 'failure');
+const setKind = oneOf('warmup', 'normal', 'drop', 'failure', 'rest_pause');
 const set = (s: unknown) =>
   obj(s) &&
   str(s.uid) &&

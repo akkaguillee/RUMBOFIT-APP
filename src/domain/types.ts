@@ -220,7 +220,7 @@ export interface CustomExercise extends Exercise {
 }
 
 /** Warm-up sets never count towards volume or personal records. */
-export type SetKind = 'warmup' | 'normal' | 'drop' | 'failure';
+export type SetKind = 'warmup' | 'normal' | 'drop' | 'failure' | 'rest_pause';
 
 export interface SetEntry {
   uid: string;
@@ -253,6 +253,10 @@ export interface WorkoutExercise {
   subs?: string[];
   /** Today's target and why (from the progression rules). */
   target?: string;
+  /** Exercises sharing this id are done back to back as a superset (rest after the last one). */
+  superset?: string;
+  /** Reps are counted per side (lunges, single-arm work). */
+  perSide?: boolean;
 }
 
 export interface Workout {
@@ -300,6 +304,9 @@ export interface TemplateExercise {
   why?: string;
   /** Backup exercises for when the machine or rack is taken. */
   subs?: string[];
+  /** Same as in a session: superset group and per-side reps. */
+  superset?: string;
+  perSide?: boolean;
 }
 
 /** Where a routine came from. */

@@ -858,3 +858,203 @@
 .stats-week-pick {
   margin: -4px 0 var(--space-3);
 }
+
+/* ── Set menu: the set number is a button with its kind and effort ───── */
+
+.set-row__n:has(.set-n) {
+  padding: 0;
+  background: none;
+  overflow: visible;
+}
+
+.set-n {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  background: var(--control-fill);
+  color: var(--text-2);
+  transition: background-color var(--dur-fast);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .set-n:hover {
+    background: var(--control-fill-hover);
+  }
+}
+
+.set-row.is-done .set-n {
+  background: var(--good);
+  color: #062b17;
+}
+
+.set-n[data-kind] .set-n__main {
+  font-size: var(--text-2xs);
+  letter-spacing: 0.02em;
+}
+
+.set-n[data-kind='warmup'] {
+  background: var(--warn-soft);
+  color: var(--warn-text);
+}
+
+.set-n[data-kind='drop'],
+.set-n[data-kind='rest_pause'] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.set-n[data-kind='failure'] {
+  background: var(--bad-soft);
+  color: var(--bad-text);
+}
+
+.set-n__eff {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: var(--weight-bold);
+  color: #fff;
+  background: var(--good-deep, var(--good));
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.set-n__eff[data-tone='mid'] {
+  background: var(--warn);
+  color: #2a1a00;
+}
+
+.set-n__eff[data-tone='hard'] {
+  background: #f08a3c;
+}
+
+.set-n__eff[data-tone='max'] {
+  background: var(--bad);
+}
+
+/* ── Supersets: one accent rail joins the exercises of a round ──────── */
+
+.ex-card.in-superset {
+  position: relative;
+}
+
+.ex-card.in-superset::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: var(--space-4);
+  bottom: calc(var(--space-4) * -1 - 12px);
+  width: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  box-shadow: 0 0 14px -2px var(--accent-glow);
+}
+
+.ex-card.in-superset.is-ss-last::before {
+  bottom: var(--space-4);
+}
+
+.ex-card__ss {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  margin-left: var(--space-2);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
+}
+
+.ex-card__now + .ex-card__ss,
+.ex-card__ss:first-child {
+  margin-left: 0;
+}
+
+.ex-card__ss svg {
+  width: 12px;
+  height: 12px;
+}
+
+.ex-card__tools {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
+
+.ex-card__tools .link-btn[aria-pressed='true'] {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── Set menu sheet ─────────────────────────────────────────────────── */
+
+.setmenu {
+  gap: var(--space-5);
+}
+
+.setmenu__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.setmenu__legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.setmenu__short {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 18px;
+  margin-right: 6px;
+  padding: 0 4px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: var(--weight-bold);
+  background: var(--control-fill-hover);
+}
+
+.setmenu__eff[aria-checked='true'][data-tone='mid'] {
+  background: var(--warn);
+  color: #2a1a00;
+}
+
+.setmenu__eff[aria-checked='true'][data-tone='hard'] {
+  background: #f08a3c;
+  color: #fff;
+}
+
+.setmenu__eff[aria-checked='true'][data-tone='max'] {
+  background: var(--bad);
+  color: #fff;
+}
+
+.ex-card__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  flex-basis: 100%;
+  padding: var(--space-2) var(--space-1) 0;
+  border-top: 1px solid var(--divider);
+}

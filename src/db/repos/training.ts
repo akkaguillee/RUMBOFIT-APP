@@ -128,6 +128,8 @@ export async function templateFromWorkout(workout: Workout, name: string): Promi
         kg: ref?.kg,
         durationSec: ref?.durationSec,
         restSec: ex.restSec,
+        superset: ex.superset,
+        perSide: ex.perSide,
       };
     }),
   });
@@ -218,7 +220,7 @@ export async function startFromTemplate(template: WorkoutTemplate): Promise<numb
         })),
         t.restSec,
       );
-      return { ...entry, cue: t.note, subs: t.subs?.length ? t.subs : undefined, target: target?.reason };
+      return { ...entry, cue: t.note, subs: t.subs?.length ? t.subs : undefined, target: target?.reason, superset: t.superset, perSide: t.perSide };
     }),
   });
 }
@@ -228,13 +230,15 @@ export async function repeatWorkout(source: Workout): Promise<number> {
     name: source.name,
     templateId: source.templateId,
     muscleGroups: source.muscleGroups,
-    exercises: source.exercises.map((ex) =>
-      exerciseEntry(
+    exercises: source.exercises.map((ex) => ({
+      ...exerciseEntry(
         ex.exerciseId,
-        ex.sets.filter((s) => s.done).map((s) => ({ reps: s.reps, kg: s.kg, durationSec: s.durationSec, distanceKm: s.distanceKm })),
+        ex.sets.filter((s) => s.done).map((s) => ({ reps: s.reps, kg: s.kg, durationSec: s.durationSec, distanceKm: s.distanceKm, kind: s.kind })),
         ex.restSec,
       ),
-    ),
+      superset: ex.superset,
+      perSide: ex.perSide,
+    })),
   });
 }
 

@@ -1,7 +1,11 @@
-import { ArrowDown, ArrowUp, Check, Copy, Disc3, History, Lightbulb, MessageCircleQuestion, MoreHorizontal, Plus, Repeat2, Target, Timer, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Copy, Disc3, History, Layers, Lightbulb, Link2, MessageCircleQuestion, MoreHorizontal, Plus, Repeat2, Target, Timer, Trash2, TrendingUp, Unlink2, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
+import { useSetting } from '@/db/hooks';
 import { newSet } from '@/db/repos/training';
+import { EFFORT_SCALE_KEY, effortTag, effortTone, KIND_INFO, pyramid, type EffortScale } from '@/domain/training/effort';
+import { supersetsOf, type SupersetInfo } from '@/domain/training/supersets';
+import { uid } from '@/domain/training/stats';
 import { muscleLabel } from '@/domain/training/catalog';
 import { lastPerformance } from '@/domain/training/stats';
 import type { Exercise, ExerciseMeasure, SetEntry, Workout, WorkoutExercise } from '@/domain/types';
@@ -9,6 +13,8 @@ import { formatNumber, parseDecimal } from '@/domain/units';
 import { IconButton } from '@/ui/Button';
 import { cx } from '@/ui/cx';
 import { spring } from '@/ui/motion';
+import { toast } from '@/ui/toast';
+import { SetMenuSheet } from './SetMenuSheet';
 import { durationToInput, formatSet, parseDuration, REST_OPTIONS } from './format';
 
 type Mutate = (fn: (exs: WorkoutExercise[]) => WorkoutExercise[]) => void;
@@ -32,6 +38,9 @@ const isBarbell = (e?: Exercise) => !!e && e.measure === 'weight_reps' && /^barr
 
 export function WorkoutEditor({ exercises, onChange, resolve, history, excludeId, mode, onSetDone, onTool }: EditorProps) {
   const current = mode === 'live' ? exercises.find((ex) => ex.sets.some((s) => !s.done))?.uid : undefined;
+  const [storedScale] = useSetting<EffortScale>(EFFORT_SCALE_KEY, 'rpe');
+  const scale: EffortScale = storedScale ?? 'rpe';
+  const supersets = supersetsOf(exercises);
   return (
     <div className="vstack">
       <AnimatePresence initial={false}>
@@ -55,6 +64,9 @@ export function WorkoutEditor({ exercises, onChange, resolve, history, excludeId
               current={current === ex.uid}
               onSetDone={onSetDone}
               onTool={onTool}
+              superset={supersets.get(ex.uid)}
+              next={exercises[i + 1]}
+              scale={scale}
             />
           </motion.div>
         ))}
@@ -74,10 +86,15 @@ interface CardProps {
   current: boolean;
   onSetDone?: (exercise: WorkoutExercise) => void;
   onTool?: (tool: SessionTool, exercise: WorkoutExercise) => void;
+  superset?: SupersetInfo;
+  /** The exercise below, to start a superset with it. */
+  next?: WorkoutExercise;
+  scale: EffortScale;
 }
 
-function ExerciseCard({ ex, index, count, exercise, previous, onChange, mode, current, onSetDone, onTool }: CardProps) {
+function ExerciseCard({ ex, index, count, exercise, previous, onChange, mode, current, onSetDone, onTool, superset, next, scale }: CardProps) {
   const [editing, setEditing] = useState(false);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
   const measure: ExerciseMeasure = exercise?.measure ?? 'weight_reps';
   const done = ex.sets.filter((s) => s.done).length;
 
@@ -104,11 +121,47 @@ function ExerciseCard({ ex, index, count, exercise, previous, onChange, mode, cu
       })),
     }));
 
+  const linkNext = () =>
+    next &&
+    onChange((exs) => {
+      const group = ex.superset ?? next.superset ?? `ss-${uid()}`;
+      return exs.map((e) => (e.uid === ex.uid || e.uid === next.uid ? { ...e, superset: group } : e));
+    });
+  const unlink = () =>
+    onChange((exs) => {
+      const group = ex.superset;
+      const rest = exs.map((e) => (e.uid === ex.uid ? { ...e, superset: undefined } : e));
+      // A superset of one is no superset.
+      const left = rest.filter((e) => e.superset === group);
+      return left.length === 1 ? rest.map((e) => (e.superset === group ? { ...e, superset: undefined } : e)) : rest;
+    });
+  // The sets still to do become the pyramid in place (same rows), adding rows up to three.
+  const makePyramid = () =>
+    update((e) => {
+      const base = e.sets.find((x) => !x.done) ?? e.sets[0] ?? newSet();
+      const open = e.sets.filter((x) => !x.done);
+      const steps = pyramid(base, Math.max(3, open.length));
+      let k = 0;
+      const sets = e.sets.map((x) => (x.done ? x : { ...x, ...steps[k++]! }));
+      while (k < steps.length) sets.push(newSet(steps[k++]!));
+      return { ...e, sets };
+    });
+  const menuSet = ex.sets.find((x) => x.uid === menuFor);
+  const menuIndex = ex.sets.findIndex((x) => x.uid === menuFor);
+
   return (
-    <section className={cx('ex-card glass', current && 'is-current')} aria-label={exercise?.name ?? 'Ejercicio'}>
+    <section
+      className={cx('ex-card glass', current && 'is-current', superset && 'in-superset', superset?.pos === 1 && 'is-ss-first', superset && superset.pos === superset.size && 'is-ss-last')}
+      aria-label={exercise?.name ?? 'Ejercicio'}
+    >
       <header className="ex-card__head">
         <div className="grow">
           {current && <span className="ex-card__now">Ejercicio actual</span>}
+          {superset && (
+            <span className="ex-card__ss">
+              <Link2 aria-hidden="true" /> Superserie {superset.letter} · {superset.pos}/{superset.size}
+            </span>
+          )}
           <h3 className="ex-card__name">{exercise?.name ?? 'Ejercicio eliminado'}</h3>
           <p className="ex-card__meta">
             {exercise ? muscleLabel(exercise.muscle) : ''} · {done}/{ex.sets.length} series
@@ -147,6 +200,29 @@ function ExerciseCard({ ex, index, count, exercise, previous, onChange, mode, cu
           <IconButton label="Quitar ejercicio" size="sm" onClick={() => onChange((exs) => exs.filter((e) => e.uid !== ex.uid))} style={{ marginLeft: 'auto' }}>
             <Trash2 />
           </IconButton>
+          <div className="ex-card__more">
+            {ex.superset && superset ? (
+              <button type="button" className="link-btn" onClick={unlink}>
+                <Unlink2 aria-hidden="true" /> Separar de la superserie
+              </button>
+            ) : (
+              next && (
+                <button type="button" className="link-btn" onClick={linkNext}>
+                  <Link2 aria-hidden="true" /> Superserie con el siguiente
+                </button>
+              )
+            )}
+            {measure !== 'distance_time' && (
+              <button type="button" className="link-btn" aria-pressed={!!ex.perSide} onClick={() => update((e) => ({ ...e, perSide: !e.perSide || undefined }))}>
+                <Layers aria-hidden="true" /> {ex.perSide ? 'Por lado: sí' : 'Por lado'}
+              </button>
+            )}
+            {measure === 'weight_reps' && (
+              <button type="button" className="link-btn" onClick={makePyramid}>
+                <TrendingUp aria-hidden="true" /> Pirámide
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -195,10 +271,10 @@ function ExerciseCard({ ex, index, count, exercise, previous, onChange, mode, cu
           {measure === 'weight_reps' && (
             <>
               <span role="columnheader">kg</span>
-              <span role="columnheader">Reps</span>
+              <span role="columnheader">{ex.perSide ? 'Reps/lado' : 'Reps'}</span>
             </>
           )}
-          {measure === 'reps' && <span role="columnheader">Reps</span>}
+          {measure === 'reps' && <span role="columnheader">{ex.perSide ? 'Reps/lado' : 'Reps'}</span>}
           {measure === 'time' && <span role="columnheader">Tiempo (m:ss)</span>}
           {measure === 'distance_time' && (
             <>
@@ -221,6 +297,8 @@ function ExerciseCard({ ex, index, count, exercise, previous, onChange, mode, cu
               mode={mode}
               editing={editing}
               placeholder={previous?.[si] ?? previous?.[previous.length - 1]}
+              scale={scale}
+              onMenu={() => setMenuFor(s.uid)}
               onCommit={(patch) => update((e) => ({ ...e, sets: e.sets.map((x) => (x.uid === s.uid ? { ...x, ...patch } : x)) }))}
               onToggleDone={(patch) => {
                 const willBeDone = !s.done;
@@ -255,6 +333,33 @@ function ExerciseCard({ ex, index, count, exercise, previous, onChange, mode, cu
       >
         <Plus aria-hidden="true" /> Añadir serie
       </button>
+      <SetMenuSheet
+        open={!!menuSet}
+        index={menuIndex}
+        set={menuSet}
+        scale={scale}
+        onClose={() => setMenuFor(null)}
+        onChange={(patch) => update((e) => ({ ...e, sets: e.sets.map((x) => (x.uid === menuFor ? { ...x, ...patch } : x)) }))}
+        onCopy={() => {
+          update((e) => {
+            const i = e.sets.findIndex((x) => x.uid === menuFor);
+            const src = e.sets[i]!;
+            const copy = newSet({ kg: src.kg, reps: src.reps, durationSec: src.durationSec, distanceKm: src.distanceKm, kind: src.kind });
+            return { ...e, sets: [...e.sets.slice(0, i + 1), copy, ...e.sets.slice(i + 1)] };
+          });
+          setMenuFor(null);
+        }}
+        onRemove={() => {
+          const i = ex.sets.findIndex((x) => x.uid === menuFor);
+          const removed = ex.sets[i];
+          update((e) => ({ ...e, sets: e.sets.filter((x) => x.uid !== menuFor) }));
+          setMenuFor(null);
+          if (removed)
+            toast(`Serie ${i + 1} eliminada`, {
+              action: { label: 'Deshacer', onClick: () => update((e) => ({ ...e, sets: [...e.sets.slice(0, i), removed, ...e.sets.slice(i)] })) },
+            });
+        }}
+      />
     </section>
   );
 }
@@ -267,6 +372,8 @@ interface RowProps {
   mode: 'live' | 'log';
   editing: boolean;
   placeholder?: SetEntry;
+  scale: EffortScale;
+  onMenu: () => void;
   onCommit: (patch: Partial<SetEntry>) => void;
   onToggleDone: (patch: Partial<SetEntry>) => void;
   onMove: (delta: number) => void;
@@ -275,7 +382,7 @@ interface RowProps {
 
 const numStr = (n?: number) => (n === undefined ? '' : formatNumber(n, 2).replace(/\./g, ''));
 
-function SetRow({ set, index, total, measure, mode, editing, placeholder, onCommit, onToggleDone, onMove, onRemove }: RowProps) {
+function SetRow({ set, index, total, measure, mode, editing, placeholder, scale, onMenu, onCommit, onToggleDone, onMove, onRemove }: RowProps) {
   const [kg, setKg] = useState(numStr(set.kg));
   const [reps, setReps] = useState(set.reps === undefined ? '' : String(set.reps));
   const [dur, setDur] = useState(durationToInput(set.durationSec));
@@ -374,7 +481,24 @@ function SetRow({ set, index, total, measure, mode, editing, placeholder, onComm
       transition={{ duration: 0.2 }}
     >
       <span role="cell" className="set-row__n">
-        {index + 1}
+        {editing ? (
+          index + 1
+        ) : (
+          <button
+            type="button"
+            className="set-n"
+            data-kind={set.kind && set.kind !== 'normal' ? set.kind : undefined}
+            onClick={onMenu}
+            aria-label={`Serie ${index + 1}${set.kind && set.kind !== 'normal' ? `, ${KIND_INFO[set.kind].label.toLowerCase()}` : ''}${set.rpe ? `, ${effortTag(set.rpe, scale)}` : ''}. Tipo, esfuerzo y opciones`}
+          >
+            <span className="set-n__main">{set.kind && set.kind !== 'normal' ? KIND_INFO[set.kind].short : index + 1}</span>
+            {set.rpe !== undefined && (
+              <span className="set-n__eff" data-tone={effortTone(set.rpe)}>
+                {scale === 'rpe' ? set.rpe : set.rpe <= 6 ? '4+' : 10 - set.rpe}
+              </span>
+            )}
+          </button>
+        )}
       </span>
       {measure === 'weight_reps' && (
         <>

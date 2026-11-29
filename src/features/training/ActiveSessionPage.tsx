@@ -39,6 +39,7 @@ import { ExercisePicker } from './ExercisePicker';
 import { WorkoutEditor, type SessionTool } from './WorkoutEditor';
 import './training.css';
 import { useWakeLock } from '@/ui/useWakeLock';
+import { restsAfter } from '@/domain/training/supersets';
 
 function beep() {
   try {
@@ -183,7 +184,10 @@ export default function ActiveSessionPage() {
           history={history}
           excludeId={id}
           mode="live"
-          onSetDone={(ex) => ex.restSec > 0 && void startRest(id, ex.restSec)}
+          onSetDone={(ex) => {
+            // In a superset the rest comes after the last exercise of the round.
+            if (ex.restSec > 0 && restsAfter(active.exercises, ex)) void startRest(id, ex.restSec);
+          }}
           onTool={(kind, ex) => setTool({ kind, uid: ex.uid })}
         />
       )}
