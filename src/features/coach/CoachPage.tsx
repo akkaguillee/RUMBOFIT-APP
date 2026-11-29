@@ -99,7 +99,7 @@ export default function CoachPage() {
         break;
       case 'debrief': {
         const last = await lastWorkoutId();
-        if (!last) toast('Aún no has terminado ningún entrenamiento. ¡El primero te espera!', { tone: 'info' });
+        if (!last) toast('Aún no has terminado ningún entrenamiento. ¡Vamos a por el primero!', { tone: 'info' });
         else await debriefWorkout(last, aiReady);
         break;
       }
@@ -132,7 +132,7 @@ export default function CoachPage() {
           <ArrowLeft />
         </IconButton>
         <div className="coach-head__who">
-          <Mascot expression="happy" state={busy ? 'thinking' : undefined} size={40} />
+          <Mascot expression={busy ? 'thinking' : 'happy'} size={40} />
           <div>
             <h1 className="coach-head__name">Coach Rumbi</h1>
             <p className="coach-head__state">
@@ -174,7 +174,7 @@ export default function CoachPage() {
           {busy && (
             <motion.div className="coach-msg coach-msg--coach" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
               <span className="coach-msg__avatar" aria-hidden="true">
-                <Mascot expression="thinking" state="thinking" size={30} />
+                <Mascot expression="thinking" size={30} />
               </span>
               <div className="coach-bubble coach-bubble--typing" role="status">
                 <span className="coach-typing" aria-hidden="true">
@@ -225,7 +225,7 @@ export default function CoachPage() {
               rows={1}
               maxLength={2000}
               value={text}
-              placeholder={refining ? 'Por ejemplo: cambia la sentadilla por prensa y quita un día' : 'Pregúntale a tu coach…'}
+              placeholder={refining ? 'Por ejemplo: cambia la sentadilla por prensa y quita un día' : 'Pregúntame lo que quieras…'}
               aria-label="Mensaje para el coach"
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
@@ -347,9 +347,9 @@ function Welcome({ ai, hasPlan, onAction }: { ai: boolean; hasPlan: boolean; onA
   return (
     <motion.div className="coach-welcome" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
       <Mascot expression="happy" size={88} />
-      <h2 className="coach-welcome__title">Hola, soy Rumbi, tu coach</h2>
+      <h2 className="coach-welcome__title">¡Hola! Soy Rumbi, tu coach y tu colega</h2>
       <p className="coach-welcome__lead">
-        Te ayudo a montar tu plan de entrenamiento, a ajustarlo con lo que vas registrando y a sacar partido a cada sesión. Yo propongo; tú decides qué se guarda.
+        Te ayudo a montar tu plan, a ajustarlo con lo que vas registrando y a exprimir cada sesión (energía tengo para los dos). Yo propongo; tú decides qué se guarda.
       </p>
       <div className="coach-welcome__tiles">
         {tiles.map((t) => (

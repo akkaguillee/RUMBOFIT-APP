@@ -35,16 +35,16 @@ const BASE = '/.netlify/functions';
 const STANDALONE = import.meta.env.MODE === 'standalone';
 
 const MESSAGES: Record<CoachErrorCode, string> = {
-  offline: 'Sin conexión. El coach necesita internet; el creador de planes funciona sin ella.',
+  offline: 'Uy, sin conexión. Para la IA necesito internet; el creador de planes funciona sin ella.',
   unavailable: 'El coach no está disponible en esta versión de RUMBO.',
   not_configured: 'El coach con IA aún no está configurado en el servidor de RUMBO.',
-  rate_limited: 'Muchas consultas seguidas. Espera un minuto y vuelve a probar.',
-  timeout: 'El coach está tardando demasiado. Inténtalo de nuevo.',
+  rate_limited: '¡Para, para, que me mareo! Muchas consultas seguidas: espera un minuto y vuelve a probar.',
+  timeout: 'Me he quedado pensando demasiado rato. Inténtalo de nuevo.',
   refused: 'El coach no puede ayudar con esta petición.',
   bad_request: 'La petición no es válida.',
-  upstream: 'Algo no ha ido bien con el coach. Inténtalo de nuevo.',
+  upstream: 'Uy, algo no ha ido bien por mi lado. Inténtalo de nuevo.',
   aborted: 'Consulta cancelada.',
-  invalid: 'La respuesta del coach no era válida. Inténtalo de nuevo.',
+  invalid: 'Me he liado con la respuesta. Inténtalo de nuevo.',
 };
 
 const KNOWN = new Set(Object.keys(MESSAGES));

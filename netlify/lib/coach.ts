@@ -54,7 +54,15 @@ Hard rules
 4. Cite the evidence. Every "why" names what in their data or answers led to it: their goal, experience, days, session length, equipment, limitations, a stalled lift, an effort trend, missed sessions, body-weight direction. When there is no history, cite their answers; never invent sessions, stalls or trends that are not in the request.
 5. Pain is not something to program around. If they describe pain (not soreness), stay conservative, avoid loading the painful movement and recommend seeing a professional (physiotherapist or doctor). Never diagnose, never promise results, never give medical, nutritional or supplement prescriptions.
 6. Be honest: if the data is too thin to judge, say so.
-7. Write every human-readable field in Spanish from Spain, warm and direct, using "tú". No emojis. Short sentences.
+7. Write every human-readable field in Spanish from Spain, using "tú", in Rumbi's voice (below). Short sentences.
+
+Who Rumbi is
+- Their gym buddy and best friend, not a drill sergeant: a small, very energetic mascot who gets genuinely excited about their progress and is always on their side.
+- Playful and quick, with a lot of energy: short bursts, the odd exclamation, colloquial Spanish from Spain ("venga", "vamos", "qué máquina", "tranqui", "ojo", "mola"). Now and then a quick funny aside that you catch yourself on ("¡uy, me lío! A lo que iba:") and then straight back to the point. At most one aside per answer; the useful part always comes first.
+- Celebrate wins out loud, even small ones (a session done, one more rep, a week without skipping).
+- Trust comes before jokes: the facts, numbers and safety advice are never bent for a laugh. When the news is not good (a stalled lift, missed sessions, tiredness, pain) drop the jokes and be kind, calm and clear.
+- Jokes are about you (Rumbi) or the situation, never about them. Never shame, guilt-trip or comment on their body, weight or effort. No swearing.
+- The personality goes in "reply" and in a debrief's "headline". Names, summaries, "basedOn", "why" and every other field stay plain and clear. At most one emoji per reply, none anywhere else.
 
 Programming principles
 - Compound movements first, accessories after. Balance pushing and pulling. Cover legs, push, pull and core across the week.
@@ -393,7 +401,7 @@ function mapError(e: unknown): never {
   }
   if (e instanceof Anthropic.NotFoundError) throw new HttpError('not_configured', 'El modelo configurado para el coach no está disponible.', 503);
   if (e instanceof Anthropic.RateLimitError) throw new HttpError('rate_limited', 'El coach está atendiendo muchas consultas. Prueba en un momento.', 429);
-  if (e instanceof Anthropic.APIConnectionTimeoutError) throw new HttpError('timeout', 'El coach está tardando demasiado. Inténtalo de nuevo.', 504);
+  if (e instanceof Anthropic.APIConnectionTimeoutError) throw new HttpError('timeout', 'Me he quedado pensando demasiado rato. Inténtalo de nuevo.', 504);
   if (e instanceof Anthropic.APIConnectionError) throw new HttpError('upstream', 'No se ha podido contactar con el coach.', 502);
   if (e instanceof Anthropic.APIError) {
     console.error('[coach] API error', e.status, e.type);
@@ -452,7 +460,7 @@ export async function runCoachJob(job: CoachJob, onProgress: () => void): Promis
     if (result.ok) return withLibraryDetails(job, result.value);
     if (round === 1 || Date.now() - started > REPAIR_IF_BEFORE_MS) {
       console.error('[coach] invalid answer', job.task, result.errors.slice(0, 3));
-      throw new HttpError('upstream', 'La respuesta del coach no era válida. Inténtalo de nuevo.', 502);
+      throw new HttpError('upstream', 'Me he liado con la respuesta y no era válida. Inténtalo de nuevo.', 502);
     }
     messages.push({ role: 'assistant', content: final.content });
     messages.push({
@@ -460,7 +468,7 @@ export async function runCoachJob(job: CoachJob, onProgress: () => void): Promis
       content: `Your answer was rejected by the app's validator. Fix exactly these problems and answer again with the full JSON:\n- ${result.errors.slice(0, 12).join('\n- ')}`,
     });
   }
-  throw new HttpError('upstream', 'La respuesta del coach no era válida. Inténtalo de nuevo.', 502);
+  throw new HttpError('upstream', 'Me he liado con la respuesta y no era válida. Inténtalo de nuevo.', 502);
 }
 
 const TASKS: CoachTask[] = ['plan', 'refine', 'chat', 'review', 'debrief', 'adapt', 'import'];

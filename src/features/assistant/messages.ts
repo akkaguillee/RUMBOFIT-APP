@@ -17,24 +17,24 @@ export interface RumbiMoment {
 }
 
 function timeLine(hour: number): string {
-  if (isLateHour(hour)) return 'descansar también es progresar';
-  if (hour < 12) return 'un día nuevo, un paso nuevo';
-  if (hour < 19) return 'cada paso de hoy cuenta';
+  if (isLateHour(hour)) return '¿a dormir? descansar también suma';
+  if (hour < 12) return '¡buenos días! hoy pinta bien';
+  if (hour < 19) return 'cada paso de hoy cuenta, ¡vamos!';
   return 'cierra el día con calma';
 }
 
 /**
  * Rumbi's short handwritten lines for the panel, the most relevant first.
- * Tapping Rumbi cycles through them. Encouraging, never a telling-off.
+ * Tapping Rumbi cycles through them. Playful and encouraging, never a telling-off.
  */
 export function rumbiLines(m: RumbiMoment): string[] {
   const lines: string[] = [];
-  if (m.goalsTotal > 0 && m.goalsMet >= m.goalsTotal) lines.push('¡objetivos de hoy, cumplidos!');
-  if (m.workoutToday) lines.push('entreno completado, ¡bravo!');
-  if (m.streak >= 7) lines.push(`${m.streak} días seguidos, ¡sigue así!`);
-  else if (m.streak >= 2) lines.push('la racha va cogiendo forma');
-  if (!m.recordedToday) lines.push(m.hour < 12 ? '¿empezamos con un vaso de agua?' : 'aún estás a tiempo de sumar');
-  lines.push(timeLine(m.hour), 'poco a poco, suma', 'tu ritmo, tu rumbo', 'lo que cuenta es seguir');
+  if (m.goalsTotal > 0 && m.goalsMet >= m.goalsTotal) lines.push('¡objetivos cumplidos, qué crack!');
+  if (m.workoutToday) lines.push('¡entreno hecho! qué máquina');
+  if (m.streak >= 7) lines.push(`¡${m.streak} días seguidos! imparable`);
+  else if (m.streak >= 2) lines.push('¡la racha va cogiendo forma!');
+  if (!m.recordedToday) lines.push(m.hour < 12 ? '¿un vaso de agua para arrancar?' : 'aún estás a tiempo de sumar algo');
+  lines.push(timeLine(m.hour), 'poco a poco, suma', 'tu ritmo, tu rumbo', 'uy, me he distraído… ¿qué tal?', 'yo animo, tú haces la magia', 'toca otra vez, ¡tengo más frases!');
   return [...new Set(lines)];
 }
 

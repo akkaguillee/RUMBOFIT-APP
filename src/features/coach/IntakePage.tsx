@@ -79,7 +79,12 @@ export default function IntakePage() {
   const editing = params.get('editar') === '1';
   const navigate = useNavigate();
   const [edited, setEdited] = useState<PlanIntake | null>(null);
-  const [index, setIndex] = useState(0);
+  const [index, setIndexRaw] = useState(0);
+  // Each question starts at the top: a long previous screen must not leave the next one under the header.
+  const setIndex = (i: number) => {
+    setIndexRaw(i);
+    window.scrollTo({ top: 0 });
+  };
   const [useAi, setUseAi] = useState(true);
   const [busy, setBusy] = useState(false);
   // First answers come from the saved questionnaire or the profile; edits take over from there.
@@ -169,6 +174,7 @@ export default function IntakePage() {
                   // With consent saved the consent screen leaves the list, so the same index is now the first question.
                   await giveCoachConsent();
                   setUseAi(true);
+                  window.scrollTo({ top: 0 });
                 }}
                 onDevice={() => {
                   setUseAi(false);

@@ -30,23 +30,23 @@ const openSets = (w: Workout, uid: string) => w.exercises.find((e) => e.uid === 
 export function localAdapt(reason: AdaptReason, w: Workout, resolve: Resolve, focusUid?: string): { reply: string; changes: SessionChange[] } | null {
   const open = w.exercises.filter((e) => e.sets.some((s) => !s.done));
   const focus = (focusUid ? w.exercises.find((e) => e.uid === focusUid) : undefined) ?? open[0];
-  if (!open.length) return { reply: 'Ya has completado todas las series de hoy. ¡Buen trabajo!', changes: [] };
+  if (!open.length) return { reply: '¡Ya has hecho todas las series de hoy! Qué máquina.', changes: [] };
   switch (reason) {
     case 'busy': {
       if (!focus) return null;
       const alt = alternativeFor(focus.exerciseId, w, resolve, focus.subs);
-      if (!alt) return { reply: 'No encuentro una alternativa parecida en tu biblioteca. Puedes hacer otro ejercicio y volver a este al final.', changes: [] };
+      if (!alt) return { reply: 'Uf, no encuentro nada parecido en tu biblioteca. Haz otro ejercicio y vuelve a este al final, que igual ya se ha liberado.', changes: [] };
       const started = focus.sets.some((s) => s.done);
       const name = resolve(alt)?.name ?? 'otro ejercicio';
       return started
         ? {
-            reply: `Como ya empezaste, termina las series que quedan con ${name}.`,
+            reply: `¡Plan B! Como ya empezaste, termina las series que quedan con ${name}.`,
             changes: [
               { type: 'skip', exerciseUid: focus.uid, why: 'La máquina está ocupada y ya hiciste parte de las series.' },
               { type: 'add', exerciseId: alt, sets: openSets(w, focus.uid), reps: focus.sets.find((s) => !s.done)?.reps ?? 10, durationSec: null, why: 'Trabaja el mismo grupo muscular con otro material.' },
             ],
           }
-        : { reply: `Cambia a ${name}: trabaja lo mismo con otro material.`, changes: [{ type: 'swap', exerciseUid: focus.uid, to: alt, why: 'La máquina está ocupada; esta alternativa trabaja el mismo grupo muscular.' }] };
+        : { reply: `¡Plan B! Cambia a ${name}: trabaja lo mismo con otro material.`, changes: [{ type: 'swap', exerciseUid: focus.uid, to: alt, why: 'La máquina está ocupada; esta alternativa trabaja el mismo grupo muscular.' }] };
     }
     case 'time': {
       const changes: SessionChange[] = [];
@@ -57,7 +57,7 @@ export function localAdapt(reason: AdaptReason, w: Workout, resolve: Resolve, fo
         else if (left > 2) changes.push({ type: 'sets', exerciseUid: e.uid, sets: 2, why: 'Dos series de calidad mantienen el estímulo.' });
         if (e.restSec > 90) changes.push({ type: 'rest', exerciseUid: e.uid, restSec: 90, why: 'Descansos algo más cortos para terminar a tiempo.' });
       });
-      return { reply: 'Te propongo una versión corta de la sesión: menos series, descansos más cortos y fuera lo menos importante.', changes };
+      return { reply: 'Modo exprés activado: menos series, descansos más cortos y fuera lo menos importante.', changes };
     }
     case 'pain': {
       if (!focus) return null;
@@ -72,7 +72,7 @@ export function localAdapt(reason: AdaptReason, w: Workout, resolve: Resolve, fo
         if (e.sets.some((s) => !s.done && s.kg)) changes.push({ type: 'weight', exerciseUid: e.uid, pct: -10, why: 'Un 10 % menos de carga para entrenar con buena técnica hoy.' });
         if (e.sets.filter((s) => !s.done).length >= 3) changes.push({ type: 'sets', exerciseUid: e.uid, sets: e.sets.filter((s) => !s.done).length - 1, why: 'Una serie menos: hoy toca sumar sin agotarte.' });
       }
-      return { reply: 'Hoy toca una sesión más suave: algo menos de carga y una serie menos donde había más. Lo importante es haber venido.', changes };
+      return { reply: 'Tranqui, hoy toca una sesión más suave: algo menos de carga y una serie menos donde había más. Lo importante es haber venido.', changes };
     }
     case 'strong': {
       const changes: SessionChange[] = open
@@ -80,8 +80,8 @@ export function localAdapt(reason: AdaptReason, w: Workout, resolve: Resolve, fo
         .slice(0, 2)
         .map((e) => ({ type: 'weight' as const, exerciseUid: e.uid, pct: 5, why: 'Te sientes fuerte: un 5 % más en las series que quedan, si la técnica acompaña.' }));
       return changes.length
-        ? { reply: 'Aprovecha el día: sube un poco la carga en los ejercicios principales y para si la técnica se resiente.', changes }
-        : { reply: 'Aprovecha el día: intenta sumar una repetición en cada serie que te queda.', changes: [] };
+        ? { reply: '¡Hoy vienes a tope! Sube un poco la carga en los ejercicios principales y para si la técnica se resiente.', changes }
+        : { reply: '¡Hoy vienes a tope! Intenta sumar una repetición en cada serie que te queda.', changes: [] };
     }
     default:
       return null;
@@ -127,7 +127,7 @@ export function localDebrief(w: Workout, history: readonly Workout[], resolve: E
   let score = Math.round(ratio * 8) + (prs.length ? 1 : 0) + (ratio === 1 ? 1 : 0);
   score = Math.min(10, Math.max(1, score));
   const headline =
-    ratio === 1 && prs.length ? 'Sesión completa y con récord: así se avanza.' : ratio === 1 ? 'Sesión completa. Constancia de la buena.' : ratio >= 0.7 ? 'Buena sesión, con margen para completarla entera.' : 'Has venido y has entrenado: eso ya cuenta.';
+    ratio === 1 && prs.length ? '¡Sesión completa y con récord! Así se avanza.' : ratio === 1 ? '¡Sesión completa! Constancia de la buena.' : ratio >= 0.7 ? '¡Buena sesión! Y con margen para completarla entera.' : 'Has venido y has entrenado: eso ya cuenta.';
   return { score, headline, good, watch, next };
 }
 

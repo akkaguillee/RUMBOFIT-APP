@@ -3,9 +3,12 @@
 .coach {
   display: flex;
   flex-direction: column;
+  width: 100%;
   min-height: calc(100dvh - var(--header-h) - var(--tabbar-h) - var(--safe-bottom) - 24px);
-  max-width: 760px;
+  /* The app's side gutter, like every other section (the content never touches the screen edge). */
+  max-width: calc(760px + 2 * var(--gutter));
   margin: 0 auto;
+  padding-inline: var(--gutter);
 }
 
 .coach-head {
@@ -1121,8 +1124,10 @@
 /* Questionnaire */
 
 .coach-intake {
-  max-width: 560px;
+  width: 100%;
+  max-width: calc(560px + 2 * var(--gutter));
   margin: 0 auto;
+  padding-inline: var(--gutter);
   min-height: calc(100dvh - var(--header-h) - var(--tabbar-h) - var(--safe-bottom) - 24px);
   display: flex;
   flex-direction: column;
@@ -1221,16 +1226,35 @@
   color: var(--accent-text);
 }
 
+/* The button stays in reach while the step scrolls under it: a long fade
+   above it and a solid band below (down to the tab bar), so content never
+   shows half-cut around the button. */
 .coach-intake__actions {
+  --fade: 36px;
   position: sticky;
+  z-index: 1;
   bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 22px);
-  padding: var(--space-6) 0 var(--space-2);
-  background: linear-gradient(to top, var(--bg) 55%, color-mix(in srgb, var(--bg) 0%, transparent));
+  margin-top: var(--space-2);
+  padding: var(--fade) 0 var(--space-2);
+  background: linear-gradient(to top, var(--bg) calc(100% - var(--fade)), color-mix(in srgb, var(--bg) 0%, transparent));
+}
+
+.coach-intake__actions::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: calc(var(--tabbar-h) + var(--safe-bottom) + 22px);
+  background: var(--bg);
+  pointer-events: none;
 }
 
 @media (min-width: 900px) {
   .coach-intake__actions {
     bottom: var(--space-4);
+  }
+
+  .coach-intake__actions::after {
+    height: var(--space-4);
   }
 }
 

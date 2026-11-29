@@ -154,8 +154,8 @@ export async function createPlan(intake: PlanIntake, useAi: boolean): Promise<vo
   if (useAi) {
     try {
       const d = await payloadInput();
-      const res = await withBusy('Diseñando tu plan', (p) => askForPlan({ task: 'plan', payload: buildPayload('plan', { ...d, intake }) }, ctxOf(d), p));
-      await coachSays({ kind: 'plan', text: res.reply || 'Aquí tienes tu plan. Revísalo y, si te convence, guárdalo.', proposal: res.proposal });
+      const res = await withBusy('Montando tu plan a medida', (p) => askForPlan({ task: 'plan', payload: buildPayload('plan', { ...d, intake }) }, ctxOf(d), p));
+      await coachSays({ kind: 'plan', text: res.reply || '¡Tachán! Aquí tienes tu plan. Échale un ojo y, si te convence, lo guardamos.', proposal: res.proposal });
       return;
     } catch (e) {
       failure = coachErrorMessage(e);
@@ -167,8 +167,8 @@ export async function createPlan(intake: PlanIntake, useAi: boolean): Promise<vo
     offline: true,
     proposal,
     text: failure
-      ? `${failure} Mientras tanto, te he preparado el plan en tu dispositivo con tus respuestas.`
-      : 'He preparado tu plan con tus respuestas. Revisa cada día y guárdalo cuando te convenza.',
+      ? `${failure} Pero tranqui: te he montado el plan aquí mismo, en tu dispositivo, con tus respuestas.`
+      : '¡Listo! Te he montado el plan con tus respuestas. Revisa cada día y guárdalo cuando te convenza.',
   });
 }
 
@@ -176,8 +176,8 @@ export async function refinePlan(proposal: PlanProposal, text: string): Promise<
   await addCoachMessage({ role: 'user', kind: 'text', text });
   try {
     const d = await payloadInput();
-    const res = await withBusy('Ajustando tu plan', (p) => askForPlan({ task: 'refine', text, proposal, payload: buildPayload('refine', d) }, ctxOf(d), p));
-    await coachSays({ kind: 'plan', text: res.reply || 'He ajustado el plan como me pediste.', proposal: res.proposal });
+    const res = await withBusy('Retocando tu plan', (p) => askForPlan({ task: 'refine', text, proposal, payload: buildPayload('refine', d) }, ctxOf(d), p));
+    await coachSays({ kind: 'plan', text: res.reply || 'Hecho: retocado como me pediste. ¿Qué tal ahora?', proposal: res.proposal });
   } catch (e) {
     if (!isAbort(e)) await errorLine(e);
   }
@@ -187,7 +187,7 @@ export async function sendChat(text: string): Promise<void> {
   await addCoachMessage({ role: 'user', kind: 'text', text });
   try {
     const d = await payloadInput();
-    const res = await withBusy('Pensando', (p) => askForChanges({ task: 'chat', text, payload: buildPayload('chat', d) }, ctxOf(d), p));
+    const res = await withBusy('Dándole vueltas', (p) => askForChanges({ task: 'chat', text, payload: buildPayload('chat', d) }, ctxOf(d), p));
     const suggest = (['create_plan', 'review_plan', 'debrief_last', 'import_plan'] as const).find((s) => s === res.suggest);
     await coachSays({ kind: res.changes.length ? 'review' : 'text', text: res.reply, changes: res.changes.length ? res.changes : undefined, suggest });
   } catch (e) {
@@ -200,10 +200,10 @@ export async function reviewPlan(): Promise<void> {
   try {
     const d = await payloadInput();
     if (!d.templates.length) {
-      await coachSays({ kind: 'text', text: 'Todavía no tienes rutinas guardadas. Empecemos creando tu plan.', suggest: 'create_plan' });
+      await coachSays({ kind: 'text', text: '¡Aún no tienes rutinas guardadas, así que no hay nada que revisar! Empecemos por crear tu plan.', suggest: 'create_plan' });
       return;
     }
-    const res = await withBusy('Revisando tu entrenamiento', (p) => askForChanges({ task: 'review', payload: buildPayload('review', d) }, ctxOf(d), p));
+    const res = await withBusy('Repasando tus entrenos', (p) => askForChanges({ task: 'review', payload: buildPayload('review', d) }, ctxOf(d), p));
     await coachSays({ kind: 'review', text: res.reply, changes: res.changes });
   } catch (e) {
     if (!isAbort(e)) await errorLine(e);
@@ -223,7 +223,7 @@ export async function debriefWorkout(workoutId: number, useAi: boolean): Promise
   const resolve = d.resolve;
   if (useAi) {
     try {
-      const debrief = await withBusy('Analizando tu sesión', (p) =>
+      const debrief = await withBusy('Repasando tu sesión, serie a serie', (p) =>
         askForDebrief({ task: 'debrief', payload: buildPayload('debrief', d, { workout: w, resolve }) }, p),
       );
       await coachSays({ kind: 'debrief', text: debrief.headline, debrief, workoutId });
@@ -246,7 +246,7 @@ export async function importText(text: string, useAi: boolean): Promise<'ok' | '
     await addCoachMessage({ role: 'user', kind: 'text', text: `Importa este plan: ${preview}${text.length > 160 ? '…' : ''}` });
     try {
       const res = await withBusy('Leyendo tu plan', (p) => askForPlan({ task: 'import', text, payload: buildPayload('import', d) }, ctxOf(d), p));
-      await coachSays({ kind: 'plan', text: res.reply || 'He pasado tu plan a RUMBO. Revisa que todo esté bien antes de guardarlo.', proposal: res.proposal });
+      await coachSays({ kind: 'plan', text: res.reply || '¡Plan pasado a RUMBO! Revisa que esté todo bien antes de guardarlo, que yo también me equivoco.', proposal: res.proposal });
       return 'ok';
     } catch (e) {
       if (isAbort(e)) return 'ok';
@@ -268,8 +268,8 @@ export async function importText(text: string, useAi: boolean): Promise<'ok' | '
     proposal: local.proposal,
     review: local.review,
     text: local.review.length
-      ? `He leído ${local.proposal.routines.length} ${local.proposal.routines.length === 1 ? 'rutina' : 'rutinas'}. Revisa los ejercicios marcados: algunos no estaban en tu biblioteca o no estoy seguro de haberlos reconocido.`
-      : `He leído ${local.proposal.routines.length} ${local.proposal.routines.length === 1 ? 'rutina' : 'rutinas'}. Revísalas y guárdalas cuando quieras.`,
+      ? `¡Leído! ${local.proposal.routines.length} ${local.proposal.routines.length === 1 ? 'rutina' : 'rutinas'}. Ojo a los ejercicios marcados: algunos no estaban en tu biblioteca o no estoy seguro de haberlos reconocido.`
+      : `¡Leído! ${local.proposal.routines.length} ${local.proposal.routines.length === 1 ? 'rutina' : 'rutinas'}. Revísalas y guárdalas cuando quieras.`,
   });
   return 'ok';
 }
@@ -287,7 +287,7 @@ export async function importFile(file: File, useAi: boolean): Promise<'ok' | 'em
     }
     const proposal = await readPlanFile(raw);
     await addCoachMessage({ role: 'user', kind: 'text', text: `Importa el archivo «${file.name.slice(0, 60)}».` });
-    await coachSays({ kind: 'plan', proposal, text: 'Este es el plan del archivo. Revísalo y guárdalo para añadir sus rutinas.' });
+    await coachSays({ kind: 'plan', proposal, text: 'Este es el plan del archivo. Revísalo y, cuando quieras, lo guardamos con sus rutinas.' });
     return 'ok';
   }
   return importText(text, useAi);

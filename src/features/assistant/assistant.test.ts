@@ -57,16 +57,16 @@ describe("Rumbi's lines", () => {
   const base: RumbiMoment = { hour: 10, streak: 0, recordedToday: true, goalsMet: 0, goalsTotal: 2, workoutToday: false };
 
   it('leads with what happened today', () => {
-    expect(rumbiLines({ ...base, goalsMet: 2 })[0]).toBe('¡objetivos de hoy, cumplidos!');
-    expect(rumbiLines({ ...base, workoutToday: true })[0]).toBe('entreno completado, ¡bravo!');
-    expect(rumbiLines({ ...base, streak: 17 })[0]).toBe('17 días seguidos, ¡sigue así!');
-    expect(rumbiLines({ ...base, streak: 3 })[0]).toBe('la racha va cogiendo forma');
-    expect(rumbiLines({ ...base, recordedToday: false })[0]).toBe('¿empezamos con un vaso de agua?');
-    expect(rumbiLines({ ...base, recordedToday: false, hour: 17 })[0]).toBe('aún estás a tiempo de sumar');
+    expect(rumbiLines({ ...base, goalsMet: 2 })[0]).toBe('¡objetivos cumplidos, qué crack!');
+    expect(rumbiLines({ ...base, workoutToday: true })[0]).toBe('¡entreno hecho! qué máquina');
+    expect(rumbiLines({ ...base, streak: 17 })[0]).toBe('¡17 días seguidos! imparable');
+    expect(rumbiLines({ ...base, streak: 3 })[0]).toBe('¡la racha va cogiendo forma!');
+    expect(rumbiLines({ ...base, recordedToday: false })[0]).toBe('¿un vaso de agua para arrancar?');
+    expect(rumbiLines({ ...base, recordedToday: false, hour: 17 })[0]).toBe('aún estás a tiempo de sumar algo');
   });
 
   it('winds down at night and stays short enough for handwriting', () => {
-    expect(rumbiLines({ ...base, hour: 23 })).toContain('descansar también es progresar');
+    expect(rumbiLines({ ...base, hour: 23 })).toContain('¿a dormir? descansar también suma');
     for (const hour of [0, 8, 15, 20]) {
       const lines = rumbiLines({ ...base, hour, streak: 120, goalsMet: 2, workoutToday: true, recordedToday: false });
       expect(new Set(lines).size).toBe(lines.length);
