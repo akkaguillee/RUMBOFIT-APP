@@ -11,9 +11,18 @@ import { EmptyState } from '@/ui/EmptyState';
 import { SelectField } from '@/ui/Field';
 import { GlassCard } from '@/ui/GlassCard';
 import { Segmented } from '@/ui/Segmented';
+import { useNow } from '@/ui/useNow';
 import { useToday } from '@/ui/useToday';
 import { BarChart } from '../shared/BarChart';
 import { MuscleMap } from './bodymap/MuscleMap';
+import { StateMap } from './bodymap/StateMap';
+import { lastTrained, neglectedMuscles, recoveringMuscles } from '@/domain/training/recovery';
+
+const MAP_MODES = [
+  { value: 'week', label: 'Semana' },
+  { value: 'recovery', label: 'Recuperación' },
+  { value: 'neglected', label: 'Olvidados' },
+] as const;
 
 const WEEKS = [
   { value: 'this', label: 'Esta semana' },
@@ -29,6 +38,13 @@ export function StatsPanel({ profile }: { profile: Profile }) {
   const [weekSel, setWeekSel] = useState<(typeof WEEKS)[number]['value']>('this');
   const weekStart = weekSel === 'this' ? startOfWeek(today) : addDays(startOfWeek(today), -7);
   const week = useMemo(() => weekMuscles(workouts ?? [], weekStart, resolve), [workouts, weekStart, resolve]);
+  const [mapMode, setMapMode] = useState<(typeof MAP_MODES)[number]['value']>('week');
+  // Recovery is counted in hours: refresh the map every minute.
+  const now = useNow(60_000);
+  const states = useMemo(() => {
+    const recency = lastTrained(workouts ?? [], resolve);
+    return { recovering: recoveringMuscles(recency, now), neglected: neglectedMuscles(recency, now, (workouts?.length ?? 0) > 0) };
+  }, [workouts, resolve, now]);
 
   const data = useMemo(() => {
     if (!workouts) return null;
@@ -119,19 +135,32 @@ export function StatsPanel({ profile }: { profile: Profile }) {
       <GlassCard aria-labelledby="st-map" id="musculos">
         <div className="card__head" style={{ flexWrap: 'wrap' }}>
           <h3 id="st-map" className="card__title">
-            <Activity aria-hidden="true" /> Músculos trabajados
+            <Activity aria-hidden="true" /> Músculos
           </h3>
-          <Segmented label="Semana" options={[...WEEKS]} value={weekSel} onChange={setWeekSel} />
+          <Segmented label="Qué mostrar en el mapa" options={[...MAP_MODES]} value={mapMode} onChange={setMapMode} />
         </div>
-        <p className="t-small t-muted" style={{ margin: '-4px 0 16px' }}>
-          Del {formatDate.dayMonth(week.start)} al {formatDate.dayMonth(week.end)} · {week.sessions} {week.sessions === 1 ? 'sesión completada' : 'sesiones completadas'}
-        </p>
-        <MuscleMap
-          figure={figureFor(profile)}
-          data={{ mode: 'week', week, scope: weekSel === 'this' ? 'esta semana' : 'la semana pasada' }}
-          library={list}
-          empty={<p>{weekSel === 'this' ? 'Esta semana aún no hay entrenamientos completados.' : 'La semana pasada no hubo entrenamientos completados.'}</p>}
-        />
+        {mapMode === 'week' ? (
+          <>
+            <div className="stats-week-pick">
+              <Segmented label="Semana" options={[...WEEKS]} value={weekSel} onChange={setWeekSel} />
+            </div>
+            <p className="t-small t-muted" style={{ margin: '0 0 16px' }}>
+              Del {formatDate.dayMonth(week.start)} al {formatDate.dayMonth(week.end)} · {week.sessions} {week.sessions === 1 ? 'sesión completada' : 'sesiones completadas'}
+            </p>
+            <MuscleMap
+              figure={figureFor(profile)}
+              data={{ mode: 'week', week, scope: weekSel === 'this' ? 'esta semana' : 'la semana pasada' }}
+              library={list}
+              empty={<p>{weekSel === 'this' ? 'Esta semana aún no hay entrenamientos completados.' : 'La semana pasada no hubo entrenamientos completados.'}</p>}
+            />
+          </>
+        ) : (
+          <StateMap
+            key={mapMode}
+            figure={figureFor(profile)}
+            data={mapMode === 'recovery' ? { mode: 'recovery', list: states.recovering } : { mode: 'neglected', list: states.neglected }}
+          />
+        )}
       </GlassCard>
 
       <div className="split">

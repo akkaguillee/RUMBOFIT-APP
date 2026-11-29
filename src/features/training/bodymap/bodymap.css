@@ -597,3 +597,25 @@
     animation: none;
   }
 }
+
+/* Recovery and neglected lists next to the map */
+.state-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  margin: 0 0 var(--space-3);
+  list-style: none;
+}
+
+.state-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--divider);
+}
+
+.state-list li:last-child {
+  border-bottom: 0;
+}
