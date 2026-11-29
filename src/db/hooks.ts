@@ -132,3 +132,7 @@ export function useSetting<T>(key: string, fallback: T): [T | undefined, (value:
   };
   return [value, set];
 }
+
+export function useMeasurements() {
+  return useLiveQuery(async () => (await db.measurements.toArray()).sort((a, b) => a.date.localeCompare(b.date)), []);
+}

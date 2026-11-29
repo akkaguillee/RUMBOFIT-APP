@@ -394,3 +394,33 @@ export interface MealEntry {
   createdAt: number;
   updatedAt: number;
 }
+
+// ── Body measurements and progress photos ───────────────────────────────
+
+/** Tape measurements in cm (and an optional body-fat estimate the person typed). Any subset per entry. */
+export interface MeasurementEntry {
+  id?: number;
+  date: DateKey;
+  waistCm?: number;
+  hipCm?: number;
+  chestCm?: number;
+  armCm?: number;
+  thighCm?: number;
+  neckCm?: number;
+  /** Body fat (%) as given by the person or their scale: never computed by RUMBO. */
+  bodyFatPct?: number;
+  note?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** A progress photo, kept only on this device (never synced or sent). */
+export interface ProgressPhoto {
+  id?: number;
+  date: DateKey;
+  pose: 'front' | 'side' | 'back';
+  /** JPEG data URL, reduced on the device. */
+  image: string;
+  note?: string;
+  createdAt: number;
+}

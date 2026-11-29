@@ -648,3 +648,68 @@
 .wchart__readout .wchart__tip-value {
   margin: 4px 0 0;
 }
+
+/* ── Medidas ─────────────────────────────────────────────────────────── */
+
+.measure-intro {
+  margin: -6px 0 var(--space-4);
+}
+
+.measure-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.measure-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+}
+
+.measure-chips {
+  margin-bottom: var(--space-4);
+}
+
+.measure-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.measure-goal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.measure-goal .field {
+  flex: 1 1 180px;
+}
+
+.measure-goal__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.measure-whtr {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.measure-whtr__value {
+  flex: none;
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.measure-row {
+  gap: var(--space-3);
+}

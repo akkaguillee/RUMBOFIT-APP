@@ -11,8 +11,10 @@ import type {
   EnergyRecord,
   GoalRecord,
   MealEntry,
+  MeasurementEntry,
   PlanDay,
   Profile,
+  ProgressPhoto,
   Setting,
   StepsEntry,
   WaterEntry,
@@ -46,6 +48,8 @@ export class RumboDB extends Dexie {
   settings!: EntityTable<Setting, 'key'>;
   meals!: EntityTable<MealEntry, 'id'>;
   coach!: EntityTable<CoachMessage, 'id'>;
+  measurements!: EntityTable<MeasurementEntry, 'id'>;
+  photos!: EntityTable<ProgressPhoto, 'id'>;
 
   constructor(name = 'rumbo') {
     super(name, { indexedDB: idbFactoryProxy, IDBKeyRange: keyRangeProxy });
@@ -70,6 +74,8 @@ export class RumboDB extends Dexie {
     this.version(2).stores({ meals: '++id, date' });
     // v3 adds the conversation with the coach.
     this.version(3).stores({ coach: '++id, at' });
+    // v4 adds body measurements and progress photos.
+    this.version(4).stores({ measurements: '++id, date', photos: '++id, date' });
     // New records get ids that stay unique across the devices of an account.
     installIds(this);
   }
@@ -95,6 +101,8 @@ export const ALL_TABLES = [
   'settings',
   'meals',
   'coach',
+  'measurements',
+  'photos',
 ] as const;
 
 export type TableName = (typeof ALL_TABLES)[number];

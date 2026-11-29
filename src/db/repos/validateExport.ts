@@ -137,6 +137,14 @@ const ROW_CHECKS: Record<TableName, (r: Row) => boolean> = {
     num(r.createdAt) &&
     num(r.updatedAt),
   coach: (r) => autoId(r.id) && coachRole(r.role) && coachKind(r.kind) && str(r.text) && num(r.at) && optObj(r.proposal) && (r.changes === undefined || Array.isArray(r.changes)),
+  measurements: (r) =>
+    autoId(r.id) &&
+    isDate(r.date) &&
+    ['waistCm', 'hipCm', 'chestCm', 'armCm', 'thighCm', 'neckCm', 'bodyFatPct'].every((k) => optNum(r[k])) &&
+    optStr(r.note) &&
+    num(r.createdAt) &&
+    num(r.updatedAt),
+  photos: (r) => autoId(r.id) && isDate(r.date) && (r.pose === 'front' || r.pose === 'side' || r.pose === 'back') && isProfilePhoto(r.image) && optStr(r.note) && num(r.createdAt),
 };
 
 /** Fields that must be unique within a table (primary keys and unique indexes). */
@@ -158,6 +166,8 @@ const UNIQUE: Partial<Record<TableName, string[]>> = {
   settings: ['key'],
   meals: ['id'],
   coach: ['id'],
+  measurements: ['id'],
+  photos: ['id'],
 };
 
 export const TABLE_LABELS: Record<TableName, string> = {
@@ -178,6 +188,8 @@ export const TABLE_LABELS: Record<TableName, string> = {
   settings: 'los ajustes',
   meals: 'las comidas',
   coach: 'la conversación con el coach',
+  measurements: 'las medidas',
+  photos: 'las fotos de progreso',
 };
 
 /** Returns the first table with an invalid or duplicated row, or null if all rows are valid. */

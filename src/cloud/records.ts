@@ -2,11 +2,12 @@ import { ALL_TABLES, db, type TableName } from '@/db/db';
 import type { RecordKey } from './local';
 
 /**
- * How each table's records travel. Every table of the app syncs; the only
- * thing that never leaves a device is the profile photo.
+ * How each table's records travel. Every table of the app syncs except the
+ * progress photos; the profile photo also stays on each device.
  */
 
-export const SYNCED_TABLES: readonly TableName[] = ALL_TABLES;
+/** Progress photos stay on the device that took them: they are never uploaded, not even encrypted. */
+export const SYNCED_TABLES: readonly TableName[] = ALL_TABLES.filter((t) => t !== 'photos');
 const SYNCED = new Set<string>(SYNCED_TABLES);
 export const isSyncedTable = (t: unknown): t is TableName => typeof t === 'string' && SYNCED.has(t);
 

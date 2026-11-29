@@ -9,6 +9,7 @@ import { Segmented } from '@/ui/Segmented';
 import { BmiPanel } from './BmiPanel';
 import { EnergyPanel } from './EnergyPanel';
 import { EvolutionPanel } from './EvolutionPanel';
+import { MeasurementsPanel } from './MeasurementsPanel';
 import { WeightLogPanel } from './WeightLogPanel';
 import './progress.css';
 
@@ -17,6 +18,7 @@ const TABS = [
   { value: 'registros', label: 'Registros' },
   { value: 'imc', label: 'IMC' },
   { value: 'calorias', label: 'Calorías' },
+  { value: 'medidas', label: 'Medidas' },
 ] as const;
 
 type Tab = (typeof TABS)[number]['value'];
@@ -48,6 +50,7 @@ export default function ProgressPage() {
         {tab === 'registros' && <WeightLogPanel profile={profile} weights={weights} />}
         {tab === 'imc' && <BmiPanel profile={profile} weights={weights} />}
         {tab === 'calorias' && <EnergyPanel profile={profile} weights={weights} />}
+        {tab === 'medidas' && <MeasurementsPanel profile={profile} />}
       </TabPanel>
     </Page>
   );
