@@ -5,6 +5,7 @@ import { findAchievementDef, RARITIES, type AchievementDef } from '@/domain/achi
 import { markUnlocksSeen, useUnseenUnlocks } from '@/db/hooks';
 import { Button } from '@/ui/Button';
 import { cx } from '@/ui/cx';
+import { restoreFocus } from '@/ui/focus';
 import { AchievementBadge } from './AchievementBadge';
 import { RARITY_COLORS } from './icons';
 
@@ -43,7 +44,7 @@ export function UnlockCelebration({ enabled }: { enabled: boolean }) {
     const previous = document.activeElement as HTMLElement | null;
     requestAnimationFrame(() => closeRef.current?.focus());
     // Give focus back to where the user was once the dialog closes.
-    return () => previous?.focus?.({ preventScroll: true });
+    return () => restoreFocus(previous);
   }, [batch]);
 
   const close = async (goTo?: string) => {

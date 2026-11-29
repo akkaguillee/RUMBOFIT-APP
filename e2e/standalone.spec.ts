@@ -33,7 +33,14 @@ test.describe('RUMBO · archivo HTML autónomo', () => {
 
   test('skip link focuses the content without breaking hash routing', async ({ page }) => {
     await onboard(page, 'Guille', fileUrl);
+    // After the welcome (and its celebration), Tab stays in the page instead of leaving it.
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => !!document.activeElement && document.activeElement !== document.body)).toBe(true);
+    // The file opened straight at a section: the first Tab reaches the skip link.
     await page.goto(`${fileUrl}#/hitos`);
+    await page.reload();
+    await dismissCelebration(page);
+    await expect(page.getByRole('heading', { name: 'Hitos' }).first()).toBeVisible();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('link', { name: 'Saltar al contenido' })).toBeFocused();
     await page.keyboard.press('Enter');

@@ -7,6 +7,7 @@ import type { Profile } from '@/domain/types';
 import { Button } from '@/ui/Button';
 import { cx } from '@/ui/cx';
 import { useToday } from '@/ui/useToday';
+import { restoreFocus } from '@/ui/focus';
 import { StreakFlame } from './StreakFlame';
 import { daysLabel } from './streakCopy';
 import { useStreak } from './useStreak';
@@ -77,7 +78,7 @@ export function StreakCelebration({ profile, enabled, onActiveChange }: Props) {
       window.clearTimeout(roll);
       cancelAnimationFrame(focus);
       document.removeEventListener('keydown', onKey);
-      if (previous?.isConnected) previous.focus({ preventScroll: true });
+      restoreFocus(previous);
     };
   }, [open, reduce]);
 

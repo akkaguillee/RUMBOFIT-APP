@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { AnimatePresence, motion, useDragControls, useReducedMotion, type PanInfo } from 'motion/react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { restoreFocus } from './focus';
 import { IconButton } from './Button';
 import { cx } from './cx';
 import { spring } from './motion';
@@ -83,7 +84,7 @@ function SheetInner({ onClose, title, description, children, footer, wide, locke
       document.removeEventListener('keydown', onKey);
       openCount -= 1;
       if (openCount === 0) document.documentElement.style.overflow = '';
-      previous?.focus?.({ preventScroll: true });
+      restoreFocus(previous);
     };
   }, [initialFocus]);
 
