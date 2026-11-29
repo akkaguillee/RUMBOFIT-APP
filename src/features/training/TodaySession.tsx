@@ -1,4 +1,4 @@
-import { Activity, CalendarCheck, CalendarPlus, Check, ClipboardList, History, Moon, Play, Plus, Sparkles } from 'lucide-react';
+import { Activity, CalendarCheck, CalendarClock, CalendarPlus, Check, ClipboardList, History, Moon, Play, Plus, Sparkles } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useExerciseLibrary } from '@/db/hooks';
@@ -29,6 +29,8 @@ interface Props {
   onStart: (start: () => Promise<number>) => void;
   onPickTemplate: () => void;
   onLogPast: () => void;
+  /** Move today's planned session to another day (weekly plan only). */
+  onMove?: () => void;
 }
 
 const NONE: SessionExerciseInput[] = [];
@@ -63,7 +65,7 @@ function exerciseMusclesText(e: SessionExercise, resolveGroup: (id: string) => s
   return resolveGroup(e.exerciseId) ?? 'Sin músculos en el mapa';
 }
 
-export function TodaySession({ profile, today, active, history, todayPlan, todayTemplate, hasTemplates, onStart, onPickTemplate, onLogPast }: Props) {
+export function TodaySession({ profile, today, active, history, todayPlan, todayTemplate, hasTemplates, onStart, onPickTemplate, onLogPast, onMove }: Props) {
   const navigate = useNavigate();
   const { resolve, list } = useExerciseLibrary();
   const state = todayState({ active, history, todayPlan, todayTemplate, today });
@@ -221,6 +223,11 @@ export function TodaySession({ profile, today, active, history, todayPlan, today
         <Button variant="ghost" size="sm" icon={<CalendarPlus />} onClick={onLogPast}>
           Registrar sesión pasada
         </Button>
+        {onMove && state.kind === 'planned' && (
+          <Button variant="ghost" size="sm" icon={<CalendarClock />} onClick={onMove}>
+            Mover a otro día
+          </Button>
+        )}
       </div>
     </GlassCard>
   );

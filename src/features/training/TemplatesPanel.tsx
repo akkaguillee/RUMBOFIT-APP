@@ -1,8 +1,8 @@
-import { ArrowDown, ArrowUp, ClipboardList, Pencil, Play, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ClipboardList, Folder, FolderInput, Pencil, Play, Plus, Star, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useExerciseLibrary, useTemplates } from '@/db/hooks';
-import { deleteTemplate, saveTemplate, startFromTemplate } from '@/db/repos/training';
+import { deleteTemplate, saveTemplate, setTemplateMeta, startFromTemplate } from '@/db/repos/training';
 import { MUSCLE_GROUPS, muscleShort } from '@/domain/training/catalog';
 import type { MuscleGroup, TemplateExercise, WorkoutTemplate } from '@/domain/types';
 import { formatNumber, parseDecimal } from '@/domain/units';
@@ -22,8 +22,15 @@ export function TemplatesPanel() {
   const navigate = useNavigate();
   const [editor, setEditor] = useState<{ open: boolean; template?: WorkoutTemplate | null }>({ open: false });
   const [toDelete, setToDelete] = useState<WorkoutTemplate | null>(null);
+  const [filter, setFilter] = useState<string>('all');
+  const [filing, setFiling] = useState<WorkoutTemplate | null>(null);
+  const [folderText, setFolderText] = useState('');
 
   if (!templates) return null;
+  const folders = [...new Set(templates.map((t) => t.folder).filter((f): f is string => !!f))].sort((a, b) => a.localeCompare(b, 'es'));
+  const shownTemplates = templates
+    .filter((t) => (filter === 'all' ? true : filter === 'fav' ? t.favorite : t.folder === filter))
+    .sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite));
 
   return (
     <div className="vstack">
@@ -49,11 +56,39 @@ export function TemplatesPanel() {
           />
         </div>
       ) : (
+        <>
+        {(folders.length > 0 || templates.some((t) => t.favorite)) && (
+          <div className="chip-row chip-row--wrap" role="radiogroup" aria-label="Filtrar plantillas">
+            {[{ v: 'all', l: 'Todas' }, { v: 'fav', l: 'Favoritas' }, ...folders.map((f) => ({ v: f, l: f }))].map((o) => (
+              <button key={o.v} type="button" role="radio" aria-checked={filter === o.v} className="chip" onClick={() => setFilter(o.v)}>
+                {o.v === 'fav' && <Star aria-hidden="true" />}
+                {o.v !== 'all' && o.v !== 'fav' && <Folder aria-hidden="true" />}
+                {o.l}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="grid-auto">
-          {templates.map((t) => (
+          {shownTemplates.map((t) => (
             <GlassCard key={t.id} rise={false}>
               <div className="workout-card">
-                <span className="list-row__title">{t.name}</span>
+                <div className="tpl-head">
+                  <span className="list-row__title grow">{t.name}</span>
+                  <IconButton
+                    label={t.favorite ? `Quitar ${t.name} de favoritas` : `Marcar ${t.name} como favorita`}
+                    size="sm"
+                    tone={t.favorite ? 'accent' : 'plain'}
+                    aria-pressed={!!t.favorite}
+                    onClick={() => void setTemplateMeta(t.id!, { favorite: !t.favorite })}
+                  >
+                    <Star fill={t.favorite ? 'currentColor' : 'none'} />
+                  </IconButton>
+                </div>
+                {t.folder && (
+                  <span className="tpl-folder">
+                    <Folder aria-hidden="true" /> {t.folder}
+                  </span>
+                )}
                 <span className="t-small">
                   {t.exercises.length} ejercicios · {t.exercises.reduce((a, e) => a + e.sets, 0)} series
                 </span>
@@ -93,6 +128,16 @@ export function TemplatesPanel() {
                   <IconButton label={`Editar ${t.name}`} size="sm" onClick={() => setEditor({ open: true, template: t })}>
                     <Pencil />
                   </IconButton>
+                  <IconButton
+                    label={`Carpeta de ${t.name}`}
+                    size="sm"
+                    onClick={() => {
+                      setFolderText(t.folder ?? '');
+                      setFiling(t);
+                    }}
+                  >
+                    <FolderInput />
+                  </IconButton>
                   <IconButton label={`Eliminar ${t.name}`} size="sm" onClick={() => setToDelete(t)}>
                     <Trash2 />
                   </IconButton>
@@ -101,7 +146,33 @@ export function TemplatesPanel() {
             </GlassCard>
           ))}
         </div>
+        </>
       )}
+      <Sheet
+        open={filing !== null}
+        onClose={() => setFiling(null)}
+        title="Carpeta"
+        description={filing ? `Dónde guardar «${filing.name}». Déjala vacía para quitarla de su carpeta.` : undefined}
+        footer={
+          <Button
+            block
+            onClick={async () => {
+              await setTemplateMeta(filing!.id!, { folder: folderText });
+              setFiling(null);
+              toast(folderText.trim() ? `Guardada en «${folderText.trim()}»` : 'Sin carpeta');
+            }}
+          >
+            Guardar
+          </Button>
+        }
+      >
+        <TextField label="Nombre de la carpeta" value={folderText} maxLength={40} list="tpl-folders" onChange={(e) => setFolderText(e.target.value)} placeholder="Por ejemplo: Fuerza, Casa, Verano" data-autofocus />
+        <datalist id="tpl-folders">
+          {folders.map((f) => (
+            <option key={f} value={f} />
+          ))}
+        </datalist>
+      </Sheet>
       <TemplateEditor open={editor.open} template={editor.template} onClose={() => setEditor({ open: false })} />
       <ConfirmDialog
         open={toDelete !== null}

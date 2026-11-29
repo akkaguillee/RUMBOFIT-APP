@@ -8,6 +8,7 @@ import { EXERCISE_CATALOG } from '@/domain/training/catalog';
 import type { Exercise } from '@/domain/types';
 import { db } from './db';
 import { loadAchievementData, makeResolver } from './sync';
+import { normalizeSchedule, SCHEDULE_KEY } from '@/domain/plan/schedule';
 
 /** `undefined` while loading, `null` when the profile does not exist yet. */
 export function useProfile() {
@@ -139,4 +140,9 @@ export function useMeasurements() {
 
 export function usePhotos() {
   return useLiveQuery(async () => (await db.photos.toArray()).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt), []);
+}
+
+/** How training is scheduled: the weekly plan or a rotation, plus one-off moved sessions. */
+export function useSchedule() {
+  return useLiveQuery(async () => normalizeSchedule((await db.settings.get(SCHEDULE_KEY))?.value), []);
 }

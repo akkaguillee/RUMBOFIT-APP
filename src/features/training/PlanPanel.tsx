@@ -1,9 +1,11 @@
 import { ChevronRight, Dumbbell, Moon, Play, Plus, Wand2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useActiveWorkout, useCompletedWorkouts, useExerciseLibrary, usePlan, useTemplates } from '@/db/hooks';
+import { useActiveWorkout, useCompletedWorkouts, useExerciseLibrary, usePlan, useSchedule, useTemplates } from '@/db/hooks';
+import { saveSchedule } from '@/db/repos/schedule';
+import { DEFAULT_SCHEDULE, moveSession, planForDate } from '@/domain/plan/schedule';
 import { exerciseEntry, logPastWorkout, savePlan, startFromTemplate } from '@/db/repos/training';
-import { formatMinutes, todayKey, weekdayIndex, WEEKDAY_LABELS } from '@/domain/dates';
+import { addDays, formatDate, formatMinutes, todayKey, weekdayIndex, WEEKDAY_LABELS } from '@/domain/dates';
 import { MUSCLE_GROUPS, muscleShort } from '@/domain/training/catalog';
 import type { MuscleGroup, PlanDay, Profile, WorkoutExercise } from '@/domain/types';
 import { Button, ButtonLink } from '@/ui/Button';
@@ -11,12 +13,14 @@ import { cheer } from '@/ui/cheer';
 import { GlassCard } from '@/ui/GlassCard';
 import { SelectField, TextField } from '@/ui/Field';
 import { Sheet } from '@/ui/Sheet';
+import { Segmented } from '@/ui/Segmented';
 import { Switch } from '@/ui/Switch';
 import { toast, toastError } from '@/ui/toast';
 import { useToday } from '@/ui/useToday';
 import { CoachEntry, PlanTools } from '../coach/PlanTools';
 import { ExercisePicker } from './ExercisePicker';
 import { parseDuration } from './format';
+import { RotationEditor } from './RotationEditor';
 import { TodaySession } from './TodaySession';
 import { WorkoutEditor } from './WorkoutEditor';
 
@@ -51,12 +55,16 @@ export function PlanPanel({ profile }: { profile: Profile }) {
   const [draft, setDraft] = useState<PlanDay[] | null>(null);
   const [tplPicker, setTplPicker] = useState(false);
   const [pastOpen, setPastOpen] = useState(false);
+  const [moveOpen, setMoveOpen] = useState(false);
+  const schedule = useSchedule() ?? DEFAULT_SCHEDULE;
 
   if (!plan || !templates || active === undefined) return null;
   const hasPlan = plan.length > 0;
   const shown = draft ?? (hasPlan ? plan : null);
   const wd = weekdayIndex(today);
-  const todayPlan = shown?.find((p) => p.weekday === wd);
+  // Rotation, moved sessions and the weekly plan, all decided in one place.
+  const todayPlan = planForDate(today, shown ?? [], schedule, templates, history ?? []);
+  const rotation = schedule.mode === 'rotation';
   const todayTemplate = todayPlan?.templateId !== undefined ? templates.find((t) => t.id === todayPlan.templateId) : undefined;
 
   const go = async (fn: () => Promise<number>) => {
@@ -96,14 +104,15 @@ export function PlanPanel({ profile }: { profile: Profile }) {
           onStart={(fn) => void go(fn)}
           onPickTemplate={() => setTplPicker(true)}
           onLogPast={() => setPastOpen(true)}
+          onMove={!rotation && todayPlan && !todayPlan.rest ? () => setMoveOpen(true) : undefined}
         />
 
         <GlassCard aria-labelledby="plan-title">
           <div className="card__head">
             <h2 id="plan-title" className="card__title">
-              <Dumbbell aria-hidden="true" /> Plan semanal
+              <Dumbbell aria-hidden="true" /> {rotation ? 'Rotación de rutinas' : 'Plan semanal'}
             </h2>
-            {draft && (
+            {draft && !rotation && (
               <Button
                 size="sm"
                 onClick={async () => {
@@ -116,7 +125,21 @@ export function PlanPanel({ profile }: { profile: Profile }) {
               </Button>
             )}
           </div>
-          {!shown ? (
+          <div className="plan-mode">
+            <Segmented
+              label="Cómo organizas tus entrenos"
+              options={[
+                { value: 'week', label: 'Días de la semana' },
+                { value: 'rotation', label: 'Rotación A, B, C…' },
+              ]}
+              value={schedule.mode}
+              onChange={(mode) => void saveSchedule({ ...schedule, mode }).catch(toastError)}
+              block
+            />
+          </div>
+          {rotation ? (
+            <RotationEditor schedule={schedule} templates={templates} history={history ?? []} />
+          ) : !shown ? (
             <div className="vstack" style={{ gap: 12 }}>
               <p className="t-small">
                 Organiza tu semana. Te proponemos una distribución según los días que indicaste ({profile.trainingDays.length || 0} por semana); es solo un
@@ -168,6 +191,29 @@ export function PlanPanel({ profile }: { profile: Profile }) {
           )}
           <PlanTools hasTemplates={templates.length > 0} />
         </GlassCard>
+
+        <Sheet open={moveOpen} onClose={() => setMoveOpen(false)} title="Mover la sesión de hoy" description="Hoy pasa a descanso y la sesión se hace el día que elijas. Tu plan semanal no cambia.">
+          <div className="vstack" style={{ gap: 8 }}>
+            {Array.from({ length: 6 }, (_, i) => addDays(today, i + 1)).map((d) => (
+              <Button
+                key={d}
+                variant="secondary"
+                block
+                onClick={async () => {
+                  try {
+                    await saveSchedule(moveSession(schedule, today, d, todayPlan!, today));
+                    setMoveOpen(false);
+                    toast(`Sesión movida al ${formatDate.long(d)}`, { tone: 'success' });
+                  } catch (e) {
+                    toastError(e);
+                  }
+                }}
+              >
+                {formatDate.long(d)}
+              </Button>
+            ))}
+          </div>
+        </Sheet>
 
         <PlanDaySheet
           day={editDay}

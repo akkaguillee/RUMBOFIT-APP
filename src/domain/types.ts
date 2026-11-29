@@ -323,6 +323,10 @@ export interface WorkoutTemplate {
   planId?: string;
   /** What this day is for. */
   why?: string;
+  /** Folder it is filed under in Plantillas, if any. */
+  folder?: string;
+  /** Pinned to the top of Plantillas. */
+  favorite?: boolean;
   createdAt: number;
   updatedAt: number;
 }

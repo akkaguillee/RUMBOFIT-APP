@@ -2,7 +2,8 @@ import { CalendarDays, Check, ChevronRight, Dumbbell, Droplets, Footprints, Plus
 import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAchievements } from '@/db/hooks';
+import { useAchievements, useSchedule } from '@/db/hooks';
+import { DEFAULT_SCHEDULE, planForDate } from '@/domain/plan/schedule';
 import { addWater } from '@/db/repos/tracking';
 import { nextAchievement } from '@/domain/achievements/engine';
 import { RARITIES } from '@/domain/achievements/catalog';
@@ -53,6 +54,7 @@ function DoneBadge({ show }: { show: boolean }) {
 
 export default function DashboardPage() {
   const ach = useAchievements();
+  const schedule = useSchedule();
   const today = useToday();
   const navigate = useNavigate();
   const [sheet, setSheet] = useState<'weight' | 'water' | 'steps' | null>(null);
@@ -75,8 +77,8 @@ export default function DashboardPage() {
     const completedToday = data.workouts.filter((w) => w.status === 'completed' && w.date === today);
     const active = data.workouts.find((w) => w.status === 'active');
     const wd = weekdayIndex(today);
-    const planDay = data.plan.find((p) => p.weekday === wd);
-    const hasPlan = data.plan.length > 0;
+    const planDay = planForDate(today, data.plan, schedule ?? DEFAULT_SCHEDULE, data.templates, data.workouts);
+    const hasPlan = data.plan.length > 0 || (schedule?.mode === 'rotation' && schedule.rotation.length > 0);
     const plannedToday = hasPlan ? !!planDay && !planDay.rest : profile.trainingDays.includes(wd);
     const plannedLabel = planDay && !planDay.rest ? planDay.label || planDay.muscleGroups.map(muscleShort).join(' · ') : '';
 
@@ -128,7 +130,7 @@ export default function DashboardPage() {
       next: nextAchievement(states),
       metrics,
     };
-  }, [ach, today]);
+  }, [ach, today, schedule]);
 
   if (!model) return <Loader />;
   const { profile, u, current, start, target, progress, trend, week } = model;

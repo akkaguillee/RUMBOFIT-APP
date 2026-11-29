@@ -105,6 +105,14 @@ export async function saveTemplate(input: TemplateInput, id?: number): Promise<n
   return newId;
 }
 
+/** Files a routine in a folder (empty: none) or pins it as a favourite. */
+export async function setTemplateMeta(id: number, meta: { folder?: string | null; favorite?: boolean }): Promise<void> {
+  const patch: Partial<WorkoutTemplate> = { updatedAt: Date.now() };
+  if (meta.folder !== undefined) patch.folder = meta.folder?.trim().slice(0, 40) || undefined;
+  if (meta.favorite !== undefined) patch.favorite = meta.favorite || undefined;
+  await db.templates.update(id, patch);
+}
+
 export async function deleteTemplate(id: number): Promise<void> {
   await db.transaction('rw', db.templates, db.plan, async () => {
     await db.templates.delete(id);
