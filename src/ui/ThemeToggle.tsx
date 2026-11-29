@@ -41,18 +41,21 @@ export function ThemeToggle({ liquid = false }: { liquid?: boolean }) {
       title={dark ? 'Modo oscuro activo · cambiar a claro' : 'Modo claro activo · cambiar a oscuro'}
     >
       {liquid && <LiquidLayer preset="bubble" />}
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span
-          key={theme}
-          style={{ display: 'grid', placeItems: 'center' }}
-          initial={{ rotate: -90, y: 14, opacity: 0 }}
-          animate={{ rotate: 0, y: 0, opacity: 1 }}
-          exit={{ rotate: 90, y: -14, opacity: 0 }}
-          transition={{ type: 'spring', stiffness: 420, damping: 26 }}
-        >
-          {dark ? <Moon /> : <Sun />}
-        </motion.span>
-      </AnimatePresence>
+      {/* Only the icon is clipped (not the button), so the glass behind it sees the page. */}
+      <span className="theme-toggle__icon">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={theme}
+            style={{ display: 'grid', placeItems: 'center' }}
+            initial={{ rotate: -90, y: 14, opacity: 0 }}
+            animate={{ rotate: 0, y: 0, opacity: 1 }}
+            exit={{ rotate: 90, y: -14, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+          >
+            {dark ? <Moon /> : <Sun />}
+          </motion.span>
+        </AnimatePresence>
+      </span>
     </button>
   );
 }

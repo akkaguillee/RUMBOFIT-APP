@@ -54,9 +54,44 @@
   --lq-tint: rgba(255, 255, 255, 0.6);
 }
 
+/* Where the browser can't bend the backdrop (Safari, iPhone, Firefox) the
+   same glass is frosted instead, a little denser so text reads as well. */
+.lq-layer[data-bend='off']:not([data-preset='lens']) {
+  --lq-blur: 20px;
+  --lq-tint: rgba(13, 12, 22, 0.42);
+}
+
+:root[data-theme='light'] .lq-layer[data-bend='off']:not([data-preset='lens']) {
+  --lq-tint: rgba(255, 255, 255, 0.55);
+}
+
+.lq-layer[data-bend='off'][data-preset='bubble'] {
+  --lq-blur: 14px;
+  --lq-tint: rgba(13, 12, 22, 0.3);
+}
+
+:root[data-theme='light'] .lq-layer[data-bend='off'][data-preset='bubble'] {
+  --lq-tint: rgba(255, 255, 255, 0.45);
+}
+
+.lq-layer[data-bend='off'][data-preset='lens'] {
+  --lq-blur: 6px;
+}
+
+.lq-layer[data-bend='off'] .glass__warp {
+  filter: none !important;
+}
+
 .lq-glass {
   position: absolute;
   inset: 0;
+  /* No line box around the library's inline-flex glass: it would make it (and its rim) a few px taller than the surface. */
+  font-size: 0;
+  line-height: 0;
+}
+
+.lq-layer .glass {
+  vertical-align: top;
 }
 
 .lq-glass:not([data-ready]) {
@@ -120,7 +155,23 @@
   background: transparent !important;
 }
 
-[data-liquid='on'].glass::before,
-[data-liquid='on'].glass::after {
-  content: none;
+/* One rim only, the library's: the surface's own borders, inner lines and
+   highlights go, or the glass reads as a double outline. */
+[data-liquid='on'] {
+  box-shadow: none !important;
+}
+
+[data-liquid='on']::before,
+[data-liquid='on']::after {
+  content: none !important;
+}
+
+/* Rumbi keeps its accent glow (a light, not a border). */
+.rumbi-fab__disc[data-liquid='on'] {
+  box-shadow: 0 0 26px -8px var(--accent-glow) !important;
+}
+
+/* The avatar's accent ring becomes its letter's colour. */
+.avatar-btn[data-liquid='on'] {
+  color: var(--accent-text);
 }
