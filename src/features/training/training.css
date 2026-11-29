@@ -1160,3 +1160,65 @@
   width: 13px;
   height: 13px;
 }
+
+/* ── Swipe a set: left deletes (with undo), right copies ────────────── */
+
+.set-row:not(.set-row--head) {
+  touch-action: pan-y;
+}
+
+.set-row[data-swipe='left'] {
+  background: var(--bad-soft);
+  box-shadow: inset -3px 0 0 var(--bad);
+}
+
+.set-row[data-swipe='right'] {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* ── Focus mode: one exercise per screen ────────────────────────────── */
+
+.focus-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 var(--space-4);
+}
+
+.focus-nav__dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.focus-nav__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--control-fill-hover);
+  transition:
+    background-color var(--dur-fast),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.focus-nav__dot[data-done='true'] {
+  background: var(--good);
+}
+
+.focus-nav__dot[aria-current='step'] {
+  background: var(--accent);
+  transform: scale(1.35);
+}
+
+.focus-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}

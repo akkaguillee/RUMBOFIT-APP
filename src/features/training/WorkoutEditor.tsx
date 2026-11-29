@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, Check, Copy, Disc3, History, Layers, Lightbulb, Link2, MessageCircleQuestion, MoreHorizontal, Plus, Repeat2, Target, Timer, Trash2, TrendingUp, Unlink2, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
 import { useSetting } from '@/db/hooks';
 import { newSet } from '@/db/repos/training';
 import { EFFORT_SCALE_KEY, effortTag, effortTone, KIND_INFO, pyramid, type EffortScale } from '@/domain/training/effort';
@@ -29,6 +29,8 @@ interface EditorProps {
   onSetDone?: (exercise: WorkoutExercise) => void;
   /** Live tools: change the exercise, plate maths, ask the coach. */
   onTool?: (tool: SessionTool, exercise: WorkoutExercise) => void;
+  /** Focus mode: draw only this exercise (the others still count for supersets and moves). */
+  only?: string;
 }
 
 export type SessionTool = 'swap' | 'plates' | 'ask';
@@ -36,7 +38,7 @@ export type SessionTool = 'swap' | 'plates' | 'ask';
 /** A barbell lift, where plate maths helps. */
 const isBarbell = (e?: Exercise) => !!e && e.measure === 'weight_reps' && /^barra(?! fija| baja)/i.test(e.equipment);
 
-export function WorkoutEditor({ exercises, onChange, resolve, history, excludeId, mode, onSetDone, onTool }: EditorProps) {
+export function WorkoutEditor({ exercises, onChange, resolve, history, excludeId, mode, onSetDone, onTool, only }: EditorProps) {
   const current = mode === 'live' ? exercises.find((ex) => ex.sets.some((s) => !s.done))?.uid : undefined;
   const [storedScale] = useSetting<EffortScale>(EFFORT_SCALE_KEY, 'rpe');
   const scale: EffortScale = storedScale ?? 'rpe';
@@ -44,7 +46,8 @@ export function WorkoutEditor({ exercises, onChange, resolve, history, excludeId
   return (
     <div className="vstack">
       <AnimatePresence initial={false}>
-        {exercises.map((ex, i) => (
+        {exercises.map((ex, i) =>
+          only && ex.uid !== only ? null : (
           <motion.div
             key={ex.uid}
             layout
@@ -69,7 +72,8 @@ export function WorkoutEditor({ exercises, onChange, resolve, history, excludeId
               scale={scale}
             />
           </motion.div>
-        ))}
+          ),
+        )}
       </AnimatePresence>
     </div>
   );
@@ -146,6 +150,23 @@ function ExerciseCard({ ex, index, count, exercise, previous, onChange, mode, cu
       while (k < steps.length) sets.push(newSet(steps[k++]!));
       return { ...e, sets };
     });
+  const copySet = (setUid: string) =>
+    update((e) => {
+      const i = e.sets.findIndex((x) => x.uid === setUid);
+      if (i < 0) return e;
+      const src = e.sets[i]!;
+      const copy = newSet({ kg: src.kg, reps: src.reps, durationSec: src.durationSec, distanceKm: src.distanceKm, kind: src.kind });
+      return { ...e, sets: [...e.sets.slice(0, i + 1), copy, ...e.sets.slice(i + 1)] };
+    });
+  const removeSet = (setUid: string) => {
+    const i = ex.sets.findIndex((x) => x.uid === setUid);
+    const removed = ex.sets[i];
+    if (!removed) return;
+    update((e) => ({ ...e, sets: e.sets.filter((x) => x.uid !== setUid) }));
+    toast(`Serie ${i + 1} eliminada`, {
+      action: { label: 'Deshacer', onClick: () => update((e) => ({ ...e, sets: [...e.sets.slice(0, i), removed, ...e.sets.slice(i)] })) },
+    });
+  };
   const menuSet = ex.sets.find((x) => x.uid === menuFor);
   const menuIndex = ex.sets.findIndex((x) => x.uid === menuFor);
 
@@ -299,6 +320,7 @@ function ExerciseCard({ ex, index, count, exercise, previous, onChange, mode, cu
               placeholder={previous?.[si] ?? previous?.[previous.length - 1]}
               scale={scale}
               onMenu={() => setMenuFor(s.uid)}
+              onSwipe={(dir) => (dir === 'left' ? removeSet(s.uid) : copySet(s.uid))}
               onCommit={(patch) => update((e) => ({ ...e, sets: e.sets.map((x) => (x.uid === s.uid ? { ...x, ...patch } : x)) }))}
               onToggleDone={(patch) => {
                 const willBeDone = !s.done;
@@ -341,23 +363,12 @@ function ExerciseCard({ ex, index, count, exercise, previous, onChange, mode, cu
         onClose={() => setMenuFor(null)}
         onChange={(patch) => update((e) => ({ ...e, sets: e.sets.map((x) => (x.uid === menuFor ? { ...x, ...patch } : x)) }))}
         onCopy={() => {
-          update((e) => {
-            const i = e.sets.findIndex((x) => x.uid === menuFor);
-            const src = e.sets[i]!;
-            const copy = newSet({ kg: src.kg, reps: src.reps, durationSec: src.durationSec, distanceKm: src.distanceKm, kind: src.kind });
-            return { ...e, sets: [...e.sets.slice(0, i + 1), copy, ...e.sets.slice(i + 1)] };
-          });
+          copySet(menuFor!);
           setMenuFor(null);
         }}
         onRemove={() => {
-          const i = ex.sets.findIndex((x) => x.uid === menuFor);
-          const removed = ex.sets[i];
-          update((e) => ({ ...e, sets: e.sets.filter((x) => x.uid !== menuFor) }));
+          removeSet(menuFor!);
           setMenuFor(null);
-          if (removed)
-            toast(`Serie ${i + 1} eliminada`, {
-              action: { label: 'Deshacer', onClick: () => update((e) => ({ ...e, sets: [...e.sets.slice(0, i), removed, ...e.sets.slice(i)] })) },
-            });
         }}
       />
     </section>
@@ -374,15 +385,65 @@ interface RowProps {
   placeholder?: SetEntry;
   scale: EffortScale;
   onMenu: () => void;
+  /** Swipe left deletes the set (with undo), right copies it. */
+  onSwipe: (dir: 'left' | 'right') => void;
   onCommit: (patch: Partial<SetEntry>) => void;
   onToggleDone: (patch: Partial<SetEntry>) => void;
   onMove: (delta: number) => void;
   onRemove: () => void;
 }
 
+/** How far a set row must be dragged to delete (left) or copy (right) it. */
+const SWIPE_PX = 72;
+
 const numStr = (n?: number) => (n === undefined ? '' : formatNumber(n, 2).replace(/\./g, ''));
 
-function SetRow({ set, index, total, measure, mode, editing, placeholder, scale, onMenu, onCommit, onToggleDone, onMove, onRemove }: RowProps) {
+function SetRow({ set, index, total, measure, mode, editing, placeholder, scale, onMenu, onSwipe, onCommit, onToggleDone, onMove, onRemove }: RowProps) {
+  const [swipe, setSwipe] = useState<'left' | 'right' | null>(null);
+  // Swipe with plain pointer events: the row follows the finger through its
+  // style (no re-render per frame); a mostly vertical move is left to scrolling.
+  const rowRef = useRef<HTMLDivElement>(null);
+  const gesture = useRef<{ x: number; y: number; id: number; axis?: 'x' | 'y' } | null>(null);
+  const onSwipeDown = (e: PointerEvent<HTMLDivElement>) => {
+    // A finger or a pen: with a mouse, dragging in a field selects text (the set menu copies and deletes).
+    if (editing || e.button !== 0 || e.pointerType === 'mouse') return;
+    gesture.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  };
+  const onSwipeMove = (e: PointerEvent<HTMLDivElement>) => {
+    const g = gesture.current;
+    const el = rowRef.current;
+    if (!g || !el || g.id !== e.pointerId) return;
+    const dx = e.clientX - g.x;
+    const dy = e.clientY - g.y;
+    if (!g.axis) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      g.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (g.axis === 'x') {
+        try {
+          el.setPointerCapture(e.pointerId);
+        } catch {
+          /* the pointer is already gone */
+        }
+      }
+    }
+    if (g.axis !== 'x') return;
+    el.style.transition = 'none';
+    el.style.transform = `translateX(${dx * 0.6}px)`;
+    const next = dx < -SWIPE_PX ? 'left' : dx > SWIPE_PX ? 'right' : null;
+    if (next !== swipe) setSwipe(next);
+  };
+  const onSwipeEnd = (e: PointerEvent<HTMLDivElement>) => {
+    const g = gesture.current;
+    const el = rowRef.current;
+    gesture.current = null;
+    if (!g || !el || g.axis !== 'x') return;
+    const dx = e.clientX - g.x;
+    el.style.transition = 'transform 200ms cubic-bezier(0.23, 1, 0.32, 1)';
+    el.style.transform = '';
+    setSwipe(null);
+    if (dx < -SWIPE_PX) onSwipe('left');
+    else if (dx > SWIPE_PX) onSwipe('right');
+  };
   const [kg, setKg] = useState(numStr(set.kg));
   const [reps, setReps] = useState(set.reps === undefined ? '' : String(set.reps));
   const [dur, setDur] = useState(durationToInput(set.durationSec));
@@ -475,6 +536,12 @@ function SetRow({ set, index, total, measure, mode, editing, placeholder, scale,
     <motion.div
       role="row"
       className={cx('set-row', set.done && mode === 'live' && 'is-done')}
+      data-swipe={swipe ?? undefined}
+      ref={rowRef}
+      onPointerDown={onSwipeDown}
+      onPointerMove={onSwipeMove}
+      onPointerUp={onSwipeEnd}
+      onPointerCancel={onSwipeEnd}
       initial={{ opacity: 0, height: 0 }}
       animate={{ opacity: 1, height: 'auto' }}
       exit={{ opacity: 0, height: 0 }}

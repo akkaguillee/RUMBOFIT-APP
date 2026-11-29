@@ -1,8 +1,8 @@
-import { Check, ChevronRight, Clock, Dumbbell, Flag, Layers, MessageCircleQuestion, Pause, PersonStanding, Play, Plus, SkipForward, Trash2, Trophy } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Clock, Dumbbell, Flag, Layers, MessageCircleQuestion, Pause, PersonStanding, Play, Plus, SkipForward, Trash2, Trophy } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useActiveWorkout, useCompletedWorkouts, useExerciseLibrary, useProfile } from '@/db/hooks';
+import { useActiveWorkout, useCompletedWorkouts, useExerciseLibrary, useProfile, useSetting } from '@/db/hooks';
 import {
   clearRest,
   discardWorkout,
@@ -39,7 +39,11 @@ import { ExercisePicker } from './ExercisePicker';
 import { WorkoutEditor, type SessionTool } from './WorkoutEditor';
 import './training.css';
 import { useWakeLock } from '@/ui/useWakeLock';
+import { Switch } from '@/ui/Switch';
 import { restsAfter } from '@/domain/training/supersets';
+
+/** One exercise per screen during a session (remembered on the device). */
+const FOCUS_KEY = 'focusMode';
 
 function beep() {
   try {
@@ -74,6 +78,9 @@ export default function ActiveSessionPage() {
   const [mapOpen, setMapOpen] = useState(false);
   const [finishOpen, setFinishOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [focus, setFocus] = useSetting<boolean>(FOCUS_KEY, false);
+  /** In focus mode: the exercise picked with Anterior/Siguiente; otherwise the first one with sets left. */
+  const [picked, setPicked] = useState<string | null>(null);
   const [summary, setSummary] = useState<{ workout: Workout; prs: PersonalBest[] } | null>(null);
   const [tool, setTool] = useState<{ kind: SessionTool; uid?: string } | null>(null);
   const now = useNow(1000, !!active);
@@ -99,6 +106,13 @@ export default function ActiveSessionPage() {
   const muscles = useMemo(() => (active ? sessionMuscles(active.exercises, resolve) : null), [active, resolve]);
 
   if (active === undefined || history === undefined) return <Loader />;
+
+  // Focus mode follows the exercise with sets left unless one was picked.
+  const pendingIndex = active ? Math.max(0, active.exercises.findIndex((e) => e.sets.some((x) => !x.done))) : 0;
+  const pickedIndex = active && picked ? active.exercises.findIndex((e) => e.uid === picked) : -1;
+  const focusIndex = pickedIndex >= 0 ? pickedIndex : pendingIndex;
+  const focusEx = active?.exercises[focusIndex];
+  const focusDone = !!focusEx && focusEx.sets.length > 0 && focusEx.sets.every((x) => x.done);
 
   if (summary) return <SessionSummary summary={summary} onDone={() => navigate('/entreno?tab=historial')} />;
 
@@ -177,7 +191,41 @@ export default function ActiveSessionPage() {
           />
         </div>
       ) : (
+        <>
+        <div className="focus-toggle">
+          <span>Modo concentración: un ejercicio por pantalla</span>
+          <Switch checked={!!focus} onChange={(v) => void setFocus(v)} label="Modo concentración" />
+        </div>
+        {focus && (
+          <nav className="focus-nav" aria-label="Ejercicios de la sesión">
+            <Button variant="secondary" size="sm" icon={<ChevronLeft />} disabled={focusIndex <= 0} onClick={() => setPicked(active.exercises[focusIndex - 1]!.uid)}>
+              Anterior
+            </Button>
+            <div className="focus-nav__dots" role="list">
+              {active.exercises.map((e, i) => (
+                <span
+                  key={e.uid}
+                  role="listitem"
+                  className="focus-nav__dot"
+                  data-done={e.sets.length > 0 && e.sets.every((x) => x.done)}
+                  aria-current={i === focusIndex ? 'step' : undefined}
+                  aria-label={`Ejercicio ${i + 1} de ${active.exercises.length}`}
+                />
+              ))}
+            </div>
+            <Button
+              variant={focusDone ? 'primary' : 'secondary'}
+              size="sm"
+              iconRight={<ChevronRight />}
+              disabled={focusIndex >= active.exercises.length - 1}
+              onClick={() => setPicked(active.exercises[focusIndex + 1]!.uid)}
+            >
+              Siguiente
+            </Button>
+          </nav>
+        )}
         <WorkoutEditor
+          only={focus ? active.exercises[focusIndex]?.uid : undefined}
           exercises={active.exercises}
           onChange={(fn) => void mutateExercises(id, fn)}
           resolve={resolve}
@@ -190,6 +238,7 @@ export default function ActiveSessionPage() {
           }}
           onTool={(kind, ex) => setTool({ kind, uid: ex.uid })}
         />
+        </>
       )}
 
       {active.exercises.length > 0 && (
