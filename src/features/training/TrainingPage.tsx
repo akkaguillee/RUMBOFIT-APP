@@ -9,6 +9,7 @@ import { Segmented } from '@/ui/Segmented';
 import { ExercisesPanel } from './ExercisesPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { PlanPanel } from './PlanPanel';
+import { JournalPanel } from './JournalPanel';
 import { StatsPanel } from './StatsPanel';
 import { TemplatesPanel } from './TemplatesPanel';
 import './training.css';
@@ -16,6 +17,7 @@ import './training.css';
 const TABS = [
   { value: 'plan', label: 'Plan' },
   { value: 'historial', label: 'Historial' },
+  { value: 'diario', label: 'Diario' },
   { value: 'ejercicios', label: 'Ejercicios' },
   { value: 'plantillas', label: 'Plantillas' },
   { value: 'stats', label: 'Estadísticas' },
@@ -47,6 +49,7 @@ export default function TrainingPage() {
         {tab === 'historial' && <HistoryPanel profile={profile} />}
         {tab === 'ejercicios' && <ExercisesPanel />}
         {tab === 'plantillas' && <TemplatesPanel />}
+        {tab === 'diario' && <JournalPanel />}
         {tab === 'stats' && <StatsPanel profile={profile} />}
       </TabPanel>
     </Page>
