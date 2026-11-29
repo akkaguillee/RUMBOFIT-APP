@@ -1,0 +1,139 @@
+/* ── Resumen ─────────────────────────────────────────────────────────── */
+.recap-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.recap-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.recap-nav__label {
+  min-width: 9.5rem;
+  text-align: center;
+  font-weight: var(--weight-semibold);
+  color: var(--title);
+}
+
+.recap-layout {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (min-width: 900px) {
+  .recap-layout {
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.recap-story {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.recap-story__frame {
+  width: min(100%, 340px);
+  margin: 0 auto;
+  aspect-ratio: 9 / 16;
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--accent-soft);
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.55);
+}
+
+.recap-story__frame {
+  position: relative;
+}
+
+.recap-story__frame img,
+.recap-story__frame video,
+.recap-story__live {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.recap-story__live[hidden] {
+  display: none;
+}
+
+.recap-story__loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+.recap-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.recap-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-4);
+  padding: 10px 0;
+  border-top: 1px solid var(--divider);
+  font-size: var(--text-sm);
+}
+
+.recap-list li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.recap-list li span {
+  color: var(--text-2);
+}
+
+.recap-list li b {
+  text-align: right;
+  color: var(--title);
+}
+
+.recap-progress {
+  position: relative;
+  overflow: hidden;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: var(--control-fill);
+}
+
+.recap-progress__bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--accent-soft);
+  transition: width 120ms linear;
+}
+
+.recap-progress__label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--title);
+}
+
+.recap-image-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}

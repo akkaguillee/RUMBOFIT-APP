@@ -1,6 +1,8 @@
+import { Sparkles } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useSearchParams } from 'react-router-dom';
 import { useProfile, useWeights } from '@/db/hooks';
+import { ButtonLink } from '@/ui/Button';
 import { Loader } from '@/ui/Loader';
 import { riseVariants } from '@/ui/motion';
 import { Page, PageHead } from '@/ui/Page';
@@ -37,7 +39,17 @@ export default function ProgressPage() {
 
   return (
     <Page>
-      <PageHead eyebrow="Progresos" display="Progreso" title="Tu evolución" subtitle="Peso, tendencia y calculadoras con tus datos reales." />
+      <PageHead
+        eyebrow="Progresos"
+        display="Progreso"
+        title="Tu evolución"
+        subtitle="Peso, tendencia y calculadoras con tus datos reales."
+        actions={
+          <ButtonLink to="/resumen" size="sm" variant="secondary" icon={<Sparkles />}>
+            Tu resumen
+          </ButtonLink>
+        }
+      />
       <motion.div className="tabs-row" variants={riseVariants}>
         <Segmented
           mode="tabs"

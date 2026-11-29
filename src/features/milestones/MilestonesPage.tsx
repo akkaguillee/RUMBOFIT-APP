@@ -11,6 +11,7 @@ import { cx } from '@/ui/cx';
 import { GlassCard } from '@/ui/GlassCard';
 import { Loader } from '@/ui/Loader';
 import { ease, riseVariants } from '@/ui/motion';
+import { ButtonLink } from '@/ui/Button';
 import { Page, PageHead } from '@/ui/Page';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { ProgressRing } from '@/ui/ProgressRing';
@@ -101,6 +102,11 @@ export default function MilestonesPage() {
         title="Tus logros"
         subtitle="Constancia, hábitos y superación. Cada hito se calcula con tus registros reales."
         note="¡cada logro cuenta!"
+        actions={
+          <ButtonLink to="/resumen" size="sm" variant="secondary" icon={<Sparkles />}>
+            Tu resumen
+          </ButtonLink>
+        }
       />
 
       <div className="ms-top">

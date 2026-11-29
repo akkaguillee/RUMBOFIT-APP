@@ -29,6 +29,7 @@ const CoachIntake = lazy(() => import('@/features/coach/IntakePage'));
 const Habits = lazy(() => import('@/features/habits/HabitsPage'));
 const FoodScanner = lazy(() => import('@/features/food/ScannerPage'));
 const Milestones = lazy(() => import('@/features/milestones/MilestonesPage'));
+const Recap = lazy(() => import('@/features/recap/RecapPage'));
 const ProfilePage = lazy(() => import('@/features/profile/ProfilePage'));
 const About = lazy(() => import('@/features/about/AboutPage'));
 const Onboarding = lazy(() => import('@/features/onboarding/OnboardingPage'));
@@ -81,6 +82,7 @@ function Shell({ profile }: { profile: Profile }) {
                   <Route path="/habitos" element={<Habits />} />
                   <Route path="/habitos/escaner" element={<FoodScanner />} />
                   <Route path="/hitos" element={<Milestones />} />
+                  <Route path="/resumen" element={<Recap />} />
                   <Route path="/perfil" element={<ProfilePage />} />
                   <Route path="/quien-soy" element={<About />} />
                   <Route path="*" element={<Navigate to="/" replace />} />

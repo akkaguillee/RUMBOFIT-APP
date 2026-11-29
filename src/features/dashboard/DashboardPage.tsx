@@ -1,14 +1,17 @@
-import { CalendarCheck, CalendarDays, Check, ChevronRight, Dumbbell, Droplets, Footprints, Plus, Scale, ScanLine } from 'lucide-react';
+import { CalendarCheck, CalendarDays, Check, ChevronRight, Dumbbell, Droplets, Footprints, Plus, Scale, ScanLine, Sparkles } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAchievements, useCheckins, useSchedule } from '@/db/hooks';
 import { reviewWeekFor } from '@/domain/checkin';
+import { recapPeriod } from '@/domain/recap';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/db/db';
 import { DEFAULT_SCHEDULE, planForDate } from '@/domain/plan/schedule';
 import { addWater } from '@/db/repos/tracking';
 import { nextAchievement } from '@/domain/achievements/engine';
 import { RARITIES } from '@/domain/achievements/catalog';
-import { diffDays, formatDate, greeting, weekDays, weekdayIndex, WEEKDAY_SHORT } from '@/domain/dates';
+import { addDays, diffDays, formatDate, greeting, weekDays, weekdayIndex, WEEKDAY_SHORT } from '@/domain/dates';
 import { percent } from '@/domain/habits';
 import { dailyMessage } from '@/domain/messages';
 import { muscleShort } from '@/domain/training/catalog';
@@ -60,6 +63,10 @@ export default function DashboardPage() {
   const checkins = useCheckins();
   // Friday to Monday: the week's review, until it's done.
   const reviewDue = checkins !== undefined && [4, 5, 6, 0].includes(weekdayIndex(today)) && !checkins.some((c) => c.week === reviewWeekFor(today));
+  // The first week of a month: last month's recap, when there was training in it.
+  const lastMonth = recapPeriod('month', addDays(today.slice(0, 8) + '01', -1));
+  const trainedLastMonth = useLiveQuery(() => db.workouts.where('date').between(lastMonth.from, lastMonth.to, true, true).filter((w) => w.status === 'completed').count(), [lastMonth.from, lastMonth.to]);
+  const recapDue = Number(today.slice(8)) <= 7 && (trainedLastMonth ?? 0) > 0 ? lastMonth.short : null;
   const navigate = useNavigate();
   const [sheet, setSheet] = useState<'weight' | 'water' | 'steps' | null>(null);
 
@@ -292,6 +299,21 @@ export default function DashboardPage() {
               </span>
               <ChevronRight aria-hidden="true" style={{ width: 18, color: 'var(--text-3)', flex: 'none' }} />
             </GlassLinkCard>
+
+            {recapDue && (
+              <GlassLinkCard to="/resumen" padded={false} rise={false} className="train-card">
+                <span className="icon-tile icon-tile--accent">
+                  <Sparkles aria-hidden="true" />
+                </span>
+                <span className="grow">
+                  <span className="list-row__title" style={{ display: 'block' }}>
+                    Tu resumen de {recapDue}
+                  </span>
+                  <span className="list-row__sub">Tus números del mes y una imagen para compartirlos</span>
+                </span>
+                <ChevronRight aria-hidden="true" style={{ width: 18, color: 'var(--text-3)', flex: 'none' }} />
+              </GlassLinkCard>
+            )}
 
             {reviewDue && (
               <GlassLinkCard to="/progresos?tab=semana" padded={false} rise={false} className="train-card checkin-prompt">
