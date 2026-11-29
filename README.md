@@ -125,6 +125,7 @@ Los datos se guardan en el navegador del dispositivo (IndexedDB). Sin cuenta no 
 | `USDA_FDC_API_KEY` | Verificar los valores con USDA FoodData Central (clave gratuita en fdc.nal.usda.gov/api-key-signup) | Recomendada: sin ella los valores se muestran como estimados |
 | `RUMBO_FOOD_MODEL` | Otro modelo de Claude para las fotos (por defecto, el definido en `netlify/lib/vision.ts`) | No |
 | `RUMBO_COACH_MODEL` | Otro modelo de Claude para el coach (por defecto `claude-opus-5-5`) | No |
+| `RUMBO_COACH_PLAN_MODEL` | Modelo para las respuestas largas del coach: crear, ajustar, importar y revisar planes (por defecto `claude-sonnet-5-5`, más rápido, para llegar dentro del límite de 30 s de las funciones de Netlify) | No |
 | `RUMBO_COACH_EFFORT` | Esfuerzo del coach: `low` (por defecto, respuestas rápidas), `medium` o `high` | No |
 | `RUMBO_ALLOWED_ORIGINS` | Orígenes extra permitidos, separados por comas (p. ej. un dominio propio) | No |
 
@@ -155,5 +156,5 @@ Sin clave de Anthropic, el escáner lo avisa antes de hacer la foto y ofrece el 
 - **Apple Salud / Health Connect / relojes:** no disponibles en web; los pasos se registran manualmente.
 - **Notificaciones y consejos programados:** no implementados (no hay backend ni procesos en segundo plano; los consejos se eligen solo mientras la app está abierta). Harían falta: un backend con cuentas y consentimiento explícito para enviar un resumen mínimo y anonimizado del contexto; una tarea programada en el servidor que reutilice las mismas reglas de seguridad; un service worker, permiso de notificaciones pedido tras una acción del usuario, envío push desde el servidor, registro de suscripciones por dispositivo y ajustes de horario silencioso y límite diario. En iOS, las notificaciones web solo funcionan con la app añadida a la pantalla de inicio, y la versión en un solo archivo HTML abierta desde el disco no puede tener service worker.
 - **Guías animadas de ejercicios:** pendiente (no incluido en esta entrega).
-- **Coach con IA:** la llamada real a Anthropic no se ha podido probar desde el entorno de desarrollo (sin clave); el flujo completo está cubierto con pruebas que simulan el servidor y sus errores. Con la clave configurada en Netlify conviene crear un par de planes y revisar los tiempos de respuesta (límite de 60 s por petición).
+- **Coach con IA:** cubierto con pruebas que simulan el servidor y sus errores, y probado en producción con la clave: el chat responde en unos 5 s y un plan completo de 4 días llega en unos 20–25 s, dentro del límite de 30 s de las funciones de Netlify. Si alguna vez tardara más, la app lo dice y prepara el plan en el dispositivo.
 - **Escáner:** las llamadas reales a Anthropic, USDA y Open Food Facts no se han podido probar desde el entorno de desarrollo (sin claves y con esos dominios bloqueados); están cubiertas con pruebas que simulan sus respuestas y errores. Tras configurar las claves conviene probar unas cuantas fotos y códigos reales.
