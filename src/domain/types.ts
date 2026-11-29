@@ -307,6 +307,8 @@ export interface TemplateExercise {
   /** Same as in a session: superset group and per-side reps. */
   superset?: string;
   perSide?: boolean;
+  /** In a block programme: the 5/3/1 lift of the day (`tm`) or its 5 × 10 at 50 % (`bbb`); the loads come from the week. */
+  block?: 'tm' | 'bbb';
 }
 
 /** Where a routine came from. */

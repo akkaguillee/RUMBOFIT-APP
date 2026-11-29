@@ -80,7 +80,7 @@ export function PdfSheet({ source, onClose }: { source: PdfSource | null; onClos
       title={source?.kind === 'routine' ? 'Rutina en PDF' : 'Plan en PDF'}
       description="Se crea en tu dispositivo con tus colores; no se envía a ningún sitio."
       footer={
-        <div className="vstack" style={{ gap: 8 }}>
+        <div className="vstack" style={{ gap: 8, width: '100%' }}>
           {shareable ? (
             <>
               <Button block icon={<Share />} disabled={!ready} loading={state.status === 'working'} onClick={() => void share()}>

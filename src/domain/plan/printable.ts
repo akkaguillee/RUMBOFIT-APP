@@ -130,7 +130,7 @@ interface Source {
   name: string;
   why?: string;
   muscleGroups: ProposalRoutine['muscleGroups'];
-  exercises: (ProposalExercise & Partial<Pick<TemplateExercise, 'superset' | 'perSide'>>)[];
+  exercises: (ProposalExercise & Partial<Pick<TemplateExercise, 'superset' | 'perSide' | 'block'>>)[];
 }
 
 function routineOf(r: Source, index: number, days: string[], nameOf: (id: string) => { name: string; muscle?: string }): PrintRoutine {
@@ -147,8 +147,8 @@ function routineOf(r: Source, index: number, days: string[], nameOf: (id: string
         n: i + 1,
         name: who.name,
         muscle: who.muscle,
-        scheme: schemeText(e),
-        load: e.kg ? `${decimal(e.kg)} kg` : undefined,
+        scheme: e.block === 'tm' ? '3 series 5/3/1' : e.block === 'bbb' ? '5 × 10' : schemeText(e),
+        load: e.block === 'tm' ? 'según la semana' : e.block === 'bbb' ? '50 % del máximo' : e.kg ? `${decimal(e.kg)} kg` : undefined,
         rest: restText(e.restSec),
         note: e.note || undefined,
         why: e.why || undefined,

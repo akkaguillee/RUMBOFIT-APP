@@ -18,6 +18,7 @@ import { Switch } from '@/ui/Switch';
 import { toast, toastError } from '@/ui/toast';
 import { useToday } from '@/ui/useToday';
 import { CoachEntry, PlanTools } from '../coach/PlanTools';
+import { BlocksCard } from './BlocksCard';
 import { ExercisePicker } from './ExercisePicker';
 import { parseDuration } from './format';
 import { RotationEditor } from './RotationEditor';
@@ -251,6 +252,7 @@ export function PlanPanel({ profile }: { profile: Profile }) {
 
         <PastWorkoutSheet open={pastOpen} onClose={() => setPastOpen(false)} />
       </div>
+      <BlocksCard />
     </>
   );
 }

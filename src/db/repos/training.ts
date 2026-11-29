@@ -11,6 +11,7 @@ import type {
   WorkoutTemplate,
 } from '@/domain/types';
 import { defaultIncrement } from '@/domain/plan/equipment';
+import { BLOCK_KEY, blockPrescription, blockWeek, normalizeBlock } from '@/domain/plan/blocks';
 import { nextTarget, recentSessions } from '@/domain/plan/progression';
 import { assertRange, assertText, LIMITS, ValidationError } from '@/domain/validation';
 import { db, type StoredCustomExercise } from '../db';
@@ -207,28 +208,30 @@ export async function startWorkout(input: StartWorkoutInput): Promise<number> {
  * with the reason shown next to the exercise.
  */
 export async function startFromTemplate(template: WorkoutTemplate): Promise<number> {
-  const [history, custom] = await Promise.all([db.workouts.where('status').equals('completed').toArray(), db.exercises.toArray()]);
+  const [history, custom, blockRow] = await Promise.all([db.workouts.where('status').equals('completed').toArray(), db.exercises.toArray(), db.settings.get(BLOCK_KEY)]);
   const resolve = makeResolver(custom);
+  // A routine of the running block takes this week's loads (5/3/1) or its deload.
+  const block = normalizeBlock(blockRow?.value);
+  const week = block && template.id !== undefined && block.templateIds.includes(template.id) ? blockWeek(block, todayKey()) : null;
   return startWorkout({
     name: template.name,
     templateId: template.id,
     muscleGroups: template.muscleGroups,
-    exercises: template.exercises.map((t) => {
+    exercises: template.exercises.flatMap((t) => {
       const ex = resolve(t.exerciseId);
       const measure = ex?.measure ?? 'weight_reps';
       const sessions = recentSessions(history, t.exerciseId, template.id);
       const planned = t.progression !== undefined || t.repsMax !== undefined;
       const target = sessions.length || planned ? nextTarget(t, measure, sessions, t.incKg ?? defaultIncrement(t.exerciseId, ex?.muscle ?? 'full_body')) : null;
-      const entry = exerciseEntry(
-        t.exerciseId,
-        Array.from({ length: t.sets }, () => ({
-          reps: target?.reps ?? t.reps,
-          kg: target ? target.kg : t.kg,
-          durationSec: target?.durationSec ?? t.durationSec,
-        })),
-        t.restSec,
-      );
-      return { ...entry, cue: t.note, subs: t.subs?.length ? t.subs : undefined, target: target?.reason, superset: t.superset, perSide: t.perSide };
+      const usual = Array.from({ length: t.sets }, () => ({
+        reps: target?.reps ?? t.reps,
+        kg: target ? target.kg : t.kg,
+        durationSec: target?.durationSec ?? t.durationSec,
+      }));
+      const fromBlock = block && week ? blockPrescription(block, week, t, usual) : null;
+      if (fromBlock === 'skip') return [];
+      const entry = exerciseEntry(t.exerciseId, fromBlock ? fromBlock.sets : usual, t.restSec);
+      return [{ ...entry, cue: t.note, subs: t.subs?.length ? t.subs : undefined, target: fromBlock?.reason ?? target?.reason, superset: t.superset, perSide: t.perSide }];
     }),
   });
 }
