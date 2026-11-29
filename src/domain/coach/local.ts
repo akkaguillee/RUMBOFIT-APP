@@ -5,6 +5,7 @@ import { completedSets, personalBestsIn, totalSets, workoutVolume, type Exercise
 import type { Exercise, Workout, WorkoutExercise, WorkoutTemplate } from '../types';
 import { formatInt } from '../units';
 import type { AdaptReason, Debrief, SessionChange } from './types';
+import { sameMovement } from '../plan/generator';
 
 /**
  * What the coach can do on the device, with no AI and no network: sensible
@@ -136,6 +137,8 @@ export function alternativesFor(exerciseId: string, inSession: readonly string[]
   const me = resolve(exerciseId);
   const out: string[] = [];
   for (const s of subs ?? []) if (!taken.has(s) && resolve(s) && !out.includes(s)) out.push(s);
+  // The same movement first (a hinge for a hinge), then anything for the same muscle.
+  for (const id of sameMovement(exerciseId)) if (out.length < limit && !taken.has(id) && resolve(id) && !out.includes(id)) out.push(id);
   if (me) {
     for (const e of EXERCISE_CATALOG) {
       if (out.length >= limit) break;

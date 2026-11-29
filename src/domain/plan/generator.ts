@@ -144,6 +144,20 @@ const PATTERN_PURPOSE: Record<Pattern, string> = {
   recovery: 'actividad suave que ayuda a recuperar sin sumar fatiga',
 };
 
+/**
+ * Exercises that do the same movement as `exerciseId` (a hinge for a hinge, a
+ * vertical pull for a vertical pull), best first: the natural backups when a
+ * machine is taken. Empty for exercises outside the plan builder's patterns.
+ */
+export function sameMovement(exerciseId: string): string[] {
+  const out: string[] = [];
+  for (const c of Object.values(CANDIDATES)) {
+    if (!c.regular.includes(exerciseId) && !c.new.includes(exerciseId)) continue;
+    for (const id of [...c.regular, ...c.new]) if (id !== exerciseId && !out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
 /** Purpose of a fallback exercise when it stands in for a pattern it does not quite cover. */
 const EXERCISE_PURPOSE: Record<string, string> = {
   superman: 'espalda baja y postura: sin material, es lo más parecido a un remo que puedes hacer',
