@@ -246,7 +246,7 @@
 /* Quick actions: a light toolbar on the page background (no extra card). */
 .quick {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--quick, 5), minmax(0, 1fr));
   gap: var(--space-1);
 }
 
@@ -375,6 +375,16 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
+}
+
+.today-more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.today-grid + .today-more:not(:empty) {
+  margin-top: var(--space-3);
 }
 
 .habit-card {
@@ -511,4 +521,17 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
+}
+
+/* With some modules off, the cards simply follow each other: no empty areas. */
+.dash[data-layout='flow'] {
+  grid-template-areas: none;
+}
+
+.dash[data-layout='flow'] > * {
+  grid-area: auto;
+}
+
+.dash[data-layout='flow'] > .dash__actions {
+  grid-column: 1 / -1;
 }

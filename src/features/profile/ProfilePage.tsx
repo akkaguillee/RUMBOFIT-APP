@@ -1,14 +1,17 @@
-import { Download, HeartPulse, Info, Palette, ShieldCheck, Sparkles, Target, Trash2, Upload, UserRound } from 'lucide-react';
+import { Download, HeartPulse, Info, LayoutGrid, Palette, ShieldCheck, Sparkles, Target, Trash2, Upload, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTheme, type Effects, type Theme } from '@/app/theme';
 import { introEnabled, setIntroEnabled } from '@/app/intro';
 import { storageMode } from '@/db/backend';
-import { useProfile, useSetting, useWeights } from '@/db/hooks';
+import { db } from '@/db/db';
+import { useModules, useProfile, useSetting, useWeights } from '@/db/hooks';
+import { scheduleSync } from '@/db/sync';
 import { deleteAllData, downloadJson, exportAll, importAll, parseExport, type ExportFile } from '@/db/repos/data';
 import { updateProfile } from '@/db/repos/profile';
 import { formatDate, todayKey } from '@/domain/dates';
 import { ACTIVITY_LEVELS, currentAge, estimateActivityLevel } from '@/domain/health';
+import { MODULES, MODULES_KEY, PRESETS, presetOf, type ModuleSet } from '@/domain/modules';
 import type { ActivityLevel, Profile, Sex, Units } from '@/domain/types';
 import { checkRange, LIMITS } from '@/domain/validation';
 import { Button } from '@/ui/Button';
@@ -99,6 +102,7 @@ function ProfileContent({ profile }: { profile: Profile }) {
         <PreferencesCard profile={profile} onEdit={edit} />
         <HabitsForm key={[profile.waterGoalMl, profile.stepsGoal, profile.trainingDays.join(), profile.units].join('|')} profile={profile} />
         <AppearanceSection profile={profile} />
+        <ModulesSection />
         <DataSection />
         <Section icon={<HeartPulse aria-hidden="true" />} title="Uso responsable" id="about-sec">
           <div className="vstack t-small" style={{ gap: 10 }}>
@@ -374,6 +378,45 @@ function HabitsForm({ profile }: { profile: Profile }) {
           Guardar
         </Button>
       </div>
+    </Section>
+  );
+}
+
+/** Which parts of RUMBO to show: a preset or each module on its own. Nothing is deleted. */
+function ModulesSection() {
+  const modules = useModules();
+  const save = (next: ModuleSet) => {
+    if (!MODULES.some((m) => next[m.id])) {
+      toast('Deja al menos una sección encendida', { tone: 'info' });
+      return;
+    }
+    void db.settings.put({ key: MODULES_KEY, value: next }).then(scheduleSync).catch(toastError);
+  };
+  const current = presetOf(modules);
+  return (
+    <Section icon={<LayoutGrid aria-hidden="true" />} title="Secciones de la app" id="modules">
+      <p className="t-small" style={{ marginTop: 0 }}>
+        Quédate con lo que usas. Lo que apagues desaparece de la barra y del Inicio, pero tus datos se quedan y vuelven al encenderlo.
+      </p>
+      <div className="module-presets" role="radiogroup" aria-label="Atajos">
+        {PRESETS.map((p) => (
+          <button key={p.id} type="button" role="radio" aria-checked={current === p.id} className="module-preset pressable" onClick={() => save(p.modules)}>
+            <span className="module-preset__title">{p.title}</span>
+            <span className="module-preset__text">{p.detail}</span>
+          </button>
+        ))}
+      </div>
+      <ul className="module-list">
+        {MODULES.map((m) => (
+          <li key={m.id}>
+            <div className="grow">
+              <p className="module-list__title">{m.title}</p>
+              <p className="module-list__text">{m.detail}</p>
+            </div>
+            <Switch checked={modules[m.id]} label={m.title} onChange={(v) => save({ ...modules, [m.id]: v })} />
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }

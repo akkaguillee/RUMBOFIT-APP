@@ -1,10 +1,12 @@
 import { useEffect, useMemo } from 'react';
 import { db } from '@/db/db';
-import { useAchievementData, useSetting } from '@/db/hooks';
+import { useAchievementData, useModules, useSetting } from '@/db/hooks';
+import { topicAllowed } from '@/domain/modules';
+import { DEFAULT_SOURCES } from '@/domain/tips/source';
 import { buildTipContext } from '@/domain/tips/context';
 import { sameDayRecord, selectDailyTips } from '@/domain/tips/select';
 import { parseDayRecord, parseHistory, rememberShown, staleDayKeys, TIP_DAY_PREFIX, TIP_HISTORY_KEY, tipDayKey } from '@/domain/tips/storage';
-import type { Tip } from '@/domain/tips/types';
+import type { Tip, TipSource } from '@/domain/tips/types';
 import { useToday } from '@/ui/useToday';
 
 export type DailyTipsState = { status: 'loading' } | { status: 'empty' } | { status: 'ready'; main: Tip; extra?: Tip };
@@ -26,13 +28,27 @@ export function useDailyTips(): DailyTipsState {
   const recent = useMemo(() => parseHistory(storedHistory), [storedHistory]);
   const loaded = raw !== undefined && storedDay !== undefined && storedHistory !== undefined;
   const profile = raw?.data.profile;
+  // Only tips about the sections someone has on.
+  const modules = useModules();
+  const sources = useMemo<TipSource[]>(
+    () =>
+      DEFAULT_SOURCES.map((s) => ({
+        ...s,
+        candidates: (c) => s.candidates(c).filter((t) => topicAllowed(t.topic, modules)),
+        resume: (id, c) => {
+          const t = s.resume(id, c);
+          return t && topicAllowed(t.topic, modules) ? t : null;
+        },
+      })),
+    [modules],
+  );
 
   const tips = useMemo(() => {
     if (!loaded || !raw || !profile) return null;
     const { weights, water, steps, workouts, plan, snapshots } = raw.data;
     const ctx = buildTipContext({ profile, weights, water, steps, workouts, plan, snapshots, today });
-    return selectDailyTips(ctx, { day, recent }, today);
-  }, [loaded, raw, profile, day, recent, today]);
+    return selectDailyTips(ctx, { day, recent }, today, sources);
+  }, [loaded, raw, profile, day, recent, today, sources]);
 
   // Persist only what changed: the reads above come back with the same values, so this settles at once.
   useEffect(() => {

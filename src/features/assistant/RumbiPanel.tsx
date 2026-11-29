@@ -13,9 +13,11 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { useAchievements } from '@/db/hooks';
+import { sectionOf } from '@/app/nav';
+import { useAchievements, useModules } from '@/db/hooks';
+import { sectionHidden } from '@/domain/modules';
 import { greeting } from '@/domain/dates';
 import { buildTipContext } from '@/domain/tips/context';
 import { gatherCandidates } from '@/domain/tips/select';
@@ -116,7 +118,11 @@ function PanelBody({ profile, onClose, onLog, onQuickWater, onTrain, onHide }: O
   const ach = useAchievements();
   const daily = useDailyTips();
   const [lineIndex, setLineIndex] = useState(0);
-  const [family, setFamily] = useState(FAMILIES[0]!.id);
+  const modules = useModules();
+  const families = FAMILIES.filter((f) => (f.id === 'habitos' ? modules.habits : f.id === 'entreno' ? modules.training : f.id === 'progreso' ? modules.body : true));
+  const quickCount = (modules.body ? 1 : 0) + (modules.habits ? 2 : 0) + (modules.training ? 1 : 0);
+  const [familyPick, setFamily] = useState<string | null>(null);
+  const family = families.some((f) => f.id === familyPick) ? familyPick! : families[0]!.id;
 
   const ctx = useMemo(() => {
     if (!ach?.data.profile) return null;
@@ -149,7 +155,7 @@ function PanelBody({ profile, onClose, onLog, onQuickWater, onTrain, onHide }: O
       }),
     );
   }, [ctx, mainId]);
-  const current = FAMILIES.find((f) => f.id === family)!;
+  const current = families.find((f) => f.id === family)!;
   const familyTip = byFamily.get(family);
 
   const enter = reduce ? { opacity: 0 } : { opacity: 0, y: 6 };
@@ -205,7 +211,7 @@ function PanelBody({ profile, onClose, onLog, onQuickWater, onTrain, onHide }: O
           Consejos por tema
         </h3>
         <div className="chip-row rumbi-topics" role="radiogroup" aria-label="Tema">
-          {FAMILIES.map((f) => (
+          {families.map((f) => (
             <button
               key={f.id}
               type="button"
@@ -243,13 +249,17 @@ function PanelBody({ profile, onClose, onLog, onQuickWater, onTrain, onHide }: O
         <h3 id="rumbi-quick" className="rumbi-sec__title">
           Atajos
         </h3>
-        <div className="rumbi-quick">
+        <div className="rumbi-quick" style={{ '--quick': Math.max(1, quickCount) } as CSSProperties}>
+          {modules.body && (
           <button type="button" className="rumbi-quick__btn pressable" onClick={() => onLog('weight')}>
             <span className="rumbi-quick__icon rumbi-quick__icon--accent">
               <Scale aria-hidden="true" />
             </span>
             Peso
           </button>
+          )}
+          {modules.habits && (
+            <>
           <button type="button" className="rumbi-quick__btn pressable" onClick={onQuickWater} aria-label={profile.units === 'metric' ? 'Añadir 250 ml de agua' : 'Añadir 8,5 oz de agua'}>
             <span className="rumbi-quick__icon rumbi-quick__icon--water">
               <Droplets aria-hidden="true" />
@@ -262,13 +272,18 @@ function PanelBody({ profile, onClose, onLog, onQuickWater, onTrain, onHide }: O
             </span>
             Pasos
           </button>
+            </>
+          )}
+          {modules.training && (
           <button type="button" className="rumbi-quick__btn pressable" onClick={onTrain}>
             <span className="rumbi-quick__icon">
               <Dumbbell aria-hidden="true" />
             </span>
             Entrenar
           </button>
+          )}
         </div>
+        {modules.milestones && (
         <Link to="/hitos" className="list-row rumbi-row" onClick={onClose}>
           <span className="icon-tile icon-tile--accent">
             <Trophy aria-hidden="true" />
@@ -281,6 +296,7 @@ function PanelBody({ profile, onClose, onLog, onQuickWater, onTrain, onHide }: O
           </span>
           <ChevronRight aria-hidden="true" className="rumbi-row__chevron" />
         </Link>
+        )}
       </section>
 
       <section className="rumbi-sec" aria-labelledby="rumbi-help">
@@ -288,7 +304,7 @@ function PanelBody({ profile, onClose, onLog, onQuickWater, onTrain, onHide }: O
           Ayuda
         </h3>
         <ul className="list">
-          {HELP.map(({ to, label, sub, icon: Icon }) => (
+          {HELP.filter((h) => !sectionHidden(sectionOf(h.to), modules)).map(({ to, label, sub, icon: Icon }) => (
             <li key={to}>
               <Link to={to} className="list-row rumbi-row" onClick={onClose}>
                 <span className="icon-tile">

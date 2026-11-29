@@ -2,6 +2,8 @@ import { motion } from 'motion/react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { RunnerMark, Wordmark } from '@/brand/Logo';
 import type { Profile } from '@/domain/types';
+import { useModules } from '@/db/hooks';
+import { sectionHidden } from '@/domain/modules';
 import { spring } from '@/ui/motion';
 import { ACCOUNT_NAV, PRIMARY_NAV, sectionOf, type NavItem } from '../nav';
 import { AvatarContent } from '@/ui/Avatar';
@@ -21,6 +23,7 @@ function SideLink({ item, active }: { item: NavItem; active: boolean }) {
 export function Sidebar({ profile }: { profile: Profile }) {
   const { pathname } = useLocation();
   const section = sectionOf(pathname);
+  const modules = useModules();
   return (
     <aside className="sidebar" aria-label="Navegación principal">
       <div className="sidebar__panel glass glass--nav">
@@ -30,7 +33,7 @@ export function Sidebar({ profile }: { profile: Profile }) {
         </NavLink>
         <nav className="sidebar__group" aria-label="Secciones">
           <p className="t-eyebrow sidebar__label">Tu rumbo</p>
-          {PRIMARY_NAV.map((item) => (
+          {PRIMARY_NAV.filter((n) => !sectionHidden(n.to, modules)).map((item) => (
             <SideLink key={item.to} item={item} active={section === item.to} />
           ))}
         </nav>

@@ -1,7 +1,7 @@
 import { AnimatePresence } from 'motion/react';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { useProfile } from '@/db/hooks';
+import { useModules, useProfile } from '@/db/hooks';
 import { syncAchievements } from '@/db/sync';
 import type { Profile } from '@/domain/types';
 import { UnlockCelebration } from '@/features/milestones/UnlockCelebration';
@@ -106,6 +106,8 @@ export function App() {
   const [introMode] = useState(introModeForThisLoad);
   const [splash, setSplash] = useState(introMode !== null);
   const [streakShowing, setStreakShowing] = useState(false);
+  // Celebrations belong to Hitos: off with it.
+  const { milestones } = useModules();
   const finishSplash = useCallback(() => {
     markIntroSeen();
     setSplash(false);
@@ -149,8 +151,8 @@ export function App() {
         {splash && introMode && <Splash key="splash" mode={introMode} ready={!loading} onDone={finishSplash} />}
       </AnimatePresence>
       <ToastViewport />
-      {profile && <StreakCelebration profile={profile} enabled={!splash} onActiveChange={setStreakShowing} />}
-      {profile && <UnlockCelebration enabled={!splash && !streakShowing} />}
+      {profile && milestones && <StreakCelebration profile={profile} enabled={!splash} onActiveChange={setStreakShowing} />}
+      {profile && milestones && <UnlockCelebration enabled={!splash && !streakShowing} />}
     </>
   );
 }

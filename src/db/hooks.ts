@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { MODULES_KEY, normalizeModules, type ModuleSet } from '@/domain/modules';
 import { useMemo } from 'react';
 import { evaluateAchievements } from '@/domain/achievements/engine';
 import { buildDaySummaries } from '@/domain/summary';
@@ -150,4 +151,10 @@ export function useSchedule() {
 /** Weekly reviews, newest first. */
 export function useCheckins() {
   return useLiveQuery(async () => (await db.checkins.toArray()).sort((a, b) => b.week.localeCompare(a.week)), []);
+}
+
+/** The modules someone has on (all of them until they choose). */
+export function useModules(): ModuleSet {
+  const raw = useLiveQuery(async () => (await db.settings.get(MODULES_KEY))?.value, []);
+  return useMemo(() => normalizeModules(raw), [raw]);
 }

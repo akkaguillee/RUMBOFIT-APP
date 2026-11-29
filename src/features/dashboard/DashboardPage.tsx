@@ -1,8 +1,9 @@
 import { CalendarCheck, CalendarDays, Check, ChevronRight, Dumbbell, Droplets, Footprints, Plus, Scale, ScanLine, Sparkles } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAchievements, useCheckins, useSchedule } from '@/db/hooks';
+import { useAchievements, useCheckins, useModules, useSchedule } from '@/db/hooks';
+import { MODULES } from '@/domain/modules';
 import { reviewWeekFor } from '@/domain/checkin';
 import { recapPeriod } from '@/domain/recap';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -60,6 +61,9 @@ export default function DashboardPage() {
   const ach = useAchievements();
   const schedule = useSchedule();
   const today = useToday();
+  const modules = useModules();
+  const allModules = MODULES.every((m) => modules[m.id]);
+  const quickCount = (modules.body ? 1 : 0) + (modules.habits ? 3 : 0) + (modules.training ? 1 : 0);
   const checkins = useCheckins();
   // Friday to Monday: the week's review, until it's done.
   const reviewDue = checkins !== undefined && [4, 5, 6, 0].includes(weekdayIndex(today)) && !checkins.some((c) => c.week === reviewWeekFor(today));
@@ -173,16 +177,21 @@ export default function DashboardPage() {
         </p>
       </motion.header>
 
-      <div className="dash">
+      <div className="dash" data-layout={allModules ? undefined : 'flow'}>
         {/* ── Quick actions ─────────────────────────────────────── */}
+        {quickCount > 0 && (
         <motion.nav className="dash__actions" variants={riseVariants} aria-label="Registro rápido">
-          <div className="quick">
+          <div className="quick" style={{ '--quick': quickCount } as CSSProperties}>
+            {modules.body && (
             <button type="button" className="quick__btn" onClick={() => setSheet('weight')}>
               <span className="quick__icon icon-tile--accent">
                 <Scale aria-hidden="true" />
               </span>
               Peso
             </button>
+            )}
+            {modules.habits && (
+              <>
             <button type="button" className="quick__btn" onClick={() => setSheet('water')}>
               <span className="quick__icon icon-tile--water">
                 <Droplets aria-hidden="true" />
@@ -201,24 +210,32 @@ export default function DashboardPage() {
               </span>
               Escanear
             </button>
+              </>
+            )}
+            {modules.training && (
             <button type="button" className="quick__btn" onClick={() => navigate(model.active ? '/entreno/sesion' : '/entreno')}>
               <span className="quick__icon quick__icon--train">
                 <Dumbbell aria-hidden="true" />
               </span>
               {model.active ? 'Continuar' : 'Entrenar'}
             </button>
+            )}
           </div>
         </motion.nav>
+        )}
 
         {/* ── Today ─────────────────────────────────────────────── */}
         <motion.section className="dash__today rise-group" variants={liftVariants} aria-labelledby="today-title">
           <div className="section-head">
             <h2 id="today-title">Hoy</h2>
-            <span className={`badge ${model.goalsMet >= model.goalsTotal ? 'badge--good' : ''}`}>
-              {model.goalsMet >= model.goalsTotal && <Check aria-hidden="true" />}
-              {model.goalsMet}/{model.goalsTotal} objetivos
-            </span>
+            {modules.habits && (
+              <span className={`badge ${model.goalsMet >= model.goalsTotal ? 'badge--good' : ''}`}>
+                {model.goalsMet >= model.goalsTotal && <Check aria-hidden="true" />}
+                {model.goalsMet}/{model.goalsTotal} objetivos
+              </span>
+            )}
           </div>
+          {modules.habits && (
           <div className="today-grid">
             <div className="glass habit-card">
               <div className="habit-card__head">
@@ -272,7 +289,10 @@ export default function DashboardPage() {
                 </button>
               </div>
             </div>
-
+          </div>
+          )}
+          <div className="today-more">
+            {modules.training && (
             <GlassLinkCard to={model.active ? '/entreno/sesion' : '/entreno'} padded={false} rise={false} className="train-card">
               <span className={`icon-tile ${model.completedToday.length ? 'icon-tile--good' : 'icon-tile--accent'}`}>
                 {model.completedToday.length ? <Check aria-hidden="true" /> : <Dumbbell aria-hidden="true" />}
@@ -299,8 +319,9 @@ export default function DashboardPage() {
               </span>
               <ChevronRight aria-hidden="true" style={{ width: 18, color: 'var(--text-3)', flex: 'none' }} />
             </GlassLinkCard>
+            )}
 
-            {recapDue && (
+            {recapDue && modules.training && (
               <GlassLinkCard to="/resumen" padded={false} rise={false} className="train-card">
                 <span className="icon-tile icon-tile--accent">
                   <Sparkles aria-hidden="true" />
@@ -315,7 +336,7 @@ export default function DashboardPage() {
               </GlassLinkCard>
             )}
 
-            {reviewDue && (
+            {reviewDue && modules.body && (
               <GlassLinkCard to="/progresos?tab=semana" padded={false} rise={false} className="train-card checkin-prompt">
                 <span className="icon-tile icon-tile--accent">
                   <CalendarCheck aria-hidden="true" />
@@ -333,6 +354,7 @@ export default function DashboardPage() {
         </motion.section>
 
         {/* ── Hero: weight progress ─────────────────────────────── */}
+        {modules.body && (
         <GlassCard variant="glow" sheen className="dash__hero" aria-labelledby="hero-title">
           <div className="hero__top">
             <h2 id="hero-title" className="card__title">
@@ -401,9 +423,10 @@ export default function DashboardPage() {
             </p>
           )}
         </GlassCard>
+        )}
 
         {/* ── Streak ────────────────────────────────────────────── */}
-        <StreakCard className="dash__streak" />
+        {modules.milestones && <StreakCard className="dash__streak" />}
 
         {/* ── Today's tip ───────────────────────────────────────── */}
         <TipCard className="dash__tip" />
@@ -445,9 +468,9 @@ export default function DashboardPage() {
         </GlassLinkCard>
 
         {/* ── Body estimates ────────────────────────────────────── */}
-        <BodySnapshotCard className="dash__body" />
+        {modules.body && <BodySnapshotCard className="dash__body" />}
         {/* ── Next milestone ────────────────────────────────────── */}
-        {model.next && (
+        {model.next && modules.milestones && (
           <GlassLinkCard to="/hitos" className="dash__next" aria-label={`Próximo hito: ${model.next.def.name}`}>
             <div className="next-ms">
               <AchievementBadge icon={model.next.def.icon} rarity={model.next.def.rarity} unlocked={false} size={58} />
