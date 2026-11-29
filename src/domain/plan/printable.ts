@@ -58,6 +58,37 @@ export interface PrintablePlan {
   /** Routine letters in order, when the plan rotates instead of following the week. */
   rotation?: string[];
   routines: PrintRoutine[];
+  /** Rumbi's handwritten tip and closing line for the notes. */
+  tip: string;
+  motto: string;
+}
+
+/**
+ * Rumbi's tips for the notes page: general, safe training habits, in its
+ * voice. Never a diagnosis, a diet or a promise.
+ */
+export const RUMBI_TIPS = [
+  'Apunta aquí cómo te sientes en cada sesión. Cuando todo te salga fácil, toca subir un poquito el peso.',
+  'Calienta 5–10 minutos y haz un par de series suaves del primer ejercicio. ¡Tus articulaciones te lo agradecerán!',
+  'La técnica primero y el peso después: mejor una repetición bonita que tres feas.',
+  'Duerme bien: el músculo se recupera mientras descansas. Yo me echo mis siestas, y mira qué bien.',
+  'Un sorbito de agua en cada descanso y listo. Hidratarse también es entrenar.',
+  'Si algo te duele (dolor, no agujetas), cámbialo por una alternativa y coméntalo con un profesional.',
+] as const;
+
+export const RUMBI_MOTTOS = [
+  'No tiene que ser perfecto, tiene que ser constante.',
+  'Poco a poco se llega lejísimos. ¡Vamos!',
+  'Tu único rival es quien eras la semana pasada.',
+  'Hoy cuenta. Mañana, también.',
+  'Lo difícil era empezar, y ya has empezado.',
+] as const;
+
+/** A tip and a motto picked from the plan itself, so each plan gets its own and the same plan keeps them. */
+export function rumbiNote(seed: string): { tip: string; motto: string } {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.codePointAt(0)!, 16777619) >>> 0;
+  return { tip: RUMBI_TIPS[h % RUMBI_TIPS.length]!, motto: RUMBI_MOTTOS[(h >>> 8) % RUMBI_MOTTOS.length]! };
 }
 
 const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
@@ -86,6 +117,8 @@ export function schemeText(e: Prescribed): string {
   if (!reps) return `${sets} ${sets === 1 ? 'serie' : 'series'}`;
   return `${sets} × ${reps}${e.perSide ? ' por lado' : ''}`;
 }
+
+const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** "lunes y jueves", "lunes, miércoles y viernes". */
 export function daysText(days: readonly string[]): string {
@@ -149,7 +182,7 @@ function planFacts(routines: PrintRoutine[], trainingDays: number, rotation: boo
   if (!rotation) facts.push(`${routines.length} ${routines.length === 1 ? 'rutina' : 'rutinas'}`);
   const exercises = routines.reduce((n, r) => n + r.exercises.length, 0);
   facts.push(`${exercises} ${exercises === 1 ? 'ejercicio' : 'ejercicios'}`);
-  if (routines.length) facts.push(`Unos ${Math.round(routines.reduce((n, r) => n + r.minutes, 0) / routines.length)} min por sesión`);
+  if (routines.length) facts.push(`${Math.round(routines.reduce((n, r) => n + r.minutes, 0) / routines.length)} min por sesión`);
   return facts;
 }
 
@@ -191,6 +224,7 @@ export function printableFromProposal(
     facts: planFacts(routines, p.week.filter(Boolean).length, false),
     week: weekOf(p.week, (k) => byKey.get(k)),
     routines,
+    ...rumbiNote(p.name + routines.map((r) => r.name).join()),
   };
 }
 
@@ -236,6 +270,7 @@ export function printableFromTemplates(
     week: rotating ? undefined : weekOf(week.map((id) => (id === null ? null : String(id))), (k) => byId.get(Number(k))),
     rotation: rotating ? used.map((t) => byId.get(t.id)!.letter) : undefined,
     routines,
+    ...rumbiNote((opts.name ?? '') + routines.map((r) => r.name).join()),
   };
 }
 
@@ -250,8 +285,14 @@ export function printableRoutine(t: WorkoutTemplate, resolve: (id: string) => Ex
     owner: opts.owner,
     date: formatDate.long(opts.today ?? todayKey()),
     summary: t.why || undefined,
-    facts: [`${r.exercises.length} ${r.exercises.length === 1 ? 'ejercicio' : 'ejercicios'}`, `${sets} series`, `Unos ${r.minutes} min`],
+    facts: [
+      ...(r.days.length ? [capitalized(daysText(r.days.map((d) => d.toLowerCase())))] : []),
+      `${r.exercises.length} ${r.exercises.length === 1 ? 'ejercicio' : 'ejercicios'}`,
+      `${sets} series`,
+      `${r.minutes} min`,
+    ],
     routines: [{ ...r, why: undefined }],
+    ...rumbiNote(t.name + r.exercises.map((e) => e.name).join()),
   };
 }
 
@@ -259,6 +300,7 @@ export function printableRoutine(t: WorkoutTemplate, resolve: (id: string) => Ex
 export function pdfFileName(title: string): string {
   const slug = title
     .toLowerCase()
+    .replace(/×/g, 'x')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, '-')

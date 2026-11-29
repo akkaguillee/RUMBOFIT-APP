@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ClipboardList, Folder, FolderInput, Pencil, Play, Plus, Star, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ClipboardList, FileText, Folder, FolderInput, Pencil, Play, Plus, Star, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useExerciseLibrary, useTemplates } from '@/db/hooks';
@@ -13,6 +13,7 @@ import { TextField } from '@/ui/Field';
 import { GlassCard } from '@/ui/GlassCard';
 import { Sheet } from '@/ui/Sheet';
 import { toast, toastError } from '@/ui/toast';
+import { PdfSheet, type PdfSource } from '../pdf/PdfSheet';
 import { ExercisePicker } from './ExercisePicker';
 import { REST_OPTIONS } from './format';
 
@@ -25,6 +26,7 @@ export function TemplatesPanel() {
   const [filter, setFilter] = useState<string>('all');
   const [filing, setFiling] = useState<WorkoutTemplate | null>(null);
   const [folderText, setFolderText] = useState('');
+  const [pdf, setPdf] = useState<PdfSource | null>(null);
 
   if (!templates) return null;
   const folders = [...new Set(templates.map((t) => t.folder).filter((f): f is string => !!f))].sort((a, b) => a.localeCompare(b, 'es'));
@@ -138,6 +140,9 @@ export function TemplatesPanel() {
                   >
                     <FolderInput />
                   </IconButton>
+                  <IconButton label={`PDF de ${t.name}`} size="sm" onClick={() => setPdf({ kind: 'routine', templateId: t.id! })}>
+                    <FileText />
+                  </IconButton>
                   <IconButton label={`Eliminar ${t.name}`} size="sm" onClick={() => setToDelete(t)}>
                     <Trash2 />
                   </IconButton>
@@ -184,6 +189,7 @@ export function TemplatesPanel() {
           toast('Plantilla eliminada');
         }}
       />
+      <PdfSheet source={pdf} onClose={() => setPdf(null)} />
     </div>
   );
 }

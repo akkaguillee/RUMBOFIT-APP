@@ -1,4 +1,4 @@
-import { findCatalogExercise, muscleLabel } from '../training/catalog';
+import { findCatalogExercise } from '../training/catalog';
 import type { Exercise, PlanDay, WorkoutTemplate } from '../types';
 import { NEW_PREFIX, validateProposal, type PlanProposal, type ProposalExercise, type ProposalRoutine, type ValidationContext } from './proposal';
 
@@ -138,71 +138,11 @@ export function planFileName(name: string): string {
   return `${slug || 'plan'}.rumbo-plan.json`;
 }
 
-// ── Printable page ───────────────────────────────────────────────────────
-
-const WEEKDAY_NAMES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-
-const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+// ── Prescription line
 
 export function prescription(e: Pick<ProposalExercise, 'sets' | 'reps' | 'repsMin' | 'repsMax' | 'durationSec' | 'kg'>): string {
   const reps = e.repsMax ? `${e.repsMin ?? e.reps}–${e.repsMax}` : e.reps ? `${e.reps}` : '';
   const dur = e.durationSec ? (e.durationSec >= 120 ? `${Math.round(e.durationSec / 60)} min` : `${e.durationSec} s`) : '';
   const body = dur ? (e.sets > 1 ? `${e.sets} × ${dur}` : dur) : reps ? `${e.sets} × ${reps}` : `${e.sets} series`;
   return e.kg ? `${body} · ${String(e.kg).replace('.', ',')} kg` : body;
-}
-
-/**
- * A self-contained page for printing or saving as PDF, in RUMBO's colours.
- * Each exercise and each routine that fits stays on one page.
- */
-export function printablePlan(p: Pick<PlanProposal, 'name' | 'summary' | 'week' | 'routines' | 'newExercises'>, resolve: (id: string) => Exercise | undefined): string {
-  const nameOf = (id: string) =>
-    id.startsWith(NEW_PREFIX) ? (p.newExercises.find((n) => n.key === id.slice(NEW_PREFIX.length))?.name ?? 'Ejercicio') : (resolve(id)?.name ?? 'Ejercicio');
-  const week = p.week
-    .map((k, i) => {
-      const r = p.routines.find((x) => x.key === k);
-      return `<li><b>${WEEKDAY_NAMES[i]}</b><span>${r ? esc(r.name) : 'Descanso'}</span></li>`;
-    })
-    .join('');
-  const routines = p.routines
-    .map((r) => {
-      const rows = r.exercises
-        .map((e) => {
-          const ex = resolve(e.exerciseId);
-          const muscle = ex ? muscleLabel(ex.muscle) : '';
-          return `<tr><td><b>${esc(nameOf(e.exerciseId))}</b>${muscle ? `<small>${esc(muscle)}</small>` : ''}${e.note ? `<em>${esc(e.note)}</em>` : ''}</td><td>${esc(prescription(e))}</td><td>${e.restSec ? `${e.restSec} s` : '—'}</td></tr>`;
-        })
-        .join('');
-      return `<section><h2>${esc(r.name)}</h2>${r.why ? `<p class="why">${esc(r.why)}</p>` : ''}<table><thead><tr><th>Ejercicio</th><th>Series</th><th>Descanso</th></tr></thead><tbody>${rows}</tbody></table></section>`;
-    })
-    .join('');
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(p.name)}</title>
-<style>
-@page{margin:16mm}
-*{box-sizing:border-box}
-body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1b1530;margin:0;padding:24px;background:#fff}
-header{border-bottom:3px solid #8b5cf6;padding-bottom:12px;margin-bottom:18px}
-.brand{font-weight:800;letter-spacing:.18em;color:#8b5cf6;font-size:12px}
-h1{margin:6px 0 6px;font-size:24px}
-.sum{margin:0;color:#4a4361;font-size:13px;line-height:1.5}
-.week{list-style:none;padding:0;margin:16px 0 20px;display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.week li{border:1px solid #e3dcf7;border-radius:10px;padding:8px;font-size:11px;display:flex;flex-direction:column;gap:3px;break-inside:avoid}
-.week b{color:#6d3fd9;font-size:10px;text-transform:uppercase;letter-spacing:.06em}
-section{break-inside:avoid;margin:0 0 20px}
-h2{font-size:17px;margin:0 0 4px;color:#2a1f4d}
-.why{margin:0 0 8px;color:#5d5675;font-size:12px}
-table{width:100%;border-collapse:collapse;font-size:12px}
-th{text-align:left;color:#6d3fd9;font-size:10px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #e3dcf7;padding:6px 8px}
-td{border-bottom:1px solid #f0ecfb;padding:8px;vertical-align:top}
-tr{break-inside:avoid}
-td small{display:block;color:#7b7393;font-size:10px;margin-top:2px}
-td em{display:block;color:#5d5675;font-size:11px;margin-top:3px;font-style:normal}
-td:nth-child(2),td:nth-child(3){white-space:nowrap}
-footer{margin-top:24px;color:#9a93b0;font-size:10px}
-</style></head><body>
-<header><div class="brand">RUMBO</div><h1>${esc(p.name)}</h1>${p.summary ? `<p class="sum">${esc(p.summary)}</p>` : ''}</header>
-<ul class="week">${week}</ul>
-${routines}
-<footer>Creado con RUMBO. Ajusta las cargas a tu nivel y para si sientes dolor.</footer>
-</body></html>`;
 }

@@ -5,7 +5,7 @@ import { buildPlan, readLimitations } from './generator';
 import { defaultDays, normalizeIntake, scheduleDays, type PlanIntake } from './intake';
 import { DEFAULT_PLATES, nextTarget, platesFor, warmupRamp } from './progression';
 import { routineMinutes, validateProposal, trainingDaysOf } from './proposal';
-import { fileToProposal, planToFile, printablePlan } from './share';
+import { fileToProposal, planToFile } from './share';
 import { STARTER_PLANS } from './starters';
 import { matchExercise, parseExerciseLine, parsePlanText } from './textImport';
 import { EXERCISE_CATALOG } from '../training/catalog';
@@ -222,11 +222,5 @@ describe('plan files', () => {
 
   it('refuses files that are not plans', () => {
     expect(() => fileToProposal({ format: 'other' }, { knows, ownByName: () => undefined })).toThrow();
-  });
-
-  it('prints an escaped page', () => {
-    const html = printablePlan({ name: '<b>x</b>', summary: '', week: ['a', null, null, null, null, null, null], routines: [{ key: 'a', name: 'A', muscleGroups: [], exercises: [{ exerciseId: 'squat', sets: 3, reps: 5, restSec: 120 }] }], newExercises: [] }, findCatalogExercise);
-    expect(html).toContain('&lt;b&gt;x&lt;/b&gt;');
-    expect(html).toContain('Sentadilla');
   });
 });

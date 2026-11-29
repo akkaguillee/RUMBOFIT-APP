@@ -1,6 +1,8 @@
 import { applyPlanChanges } from '@/domain/coach/changes';
 import type { PlanChange } from '@/domain/coach/types';
 import { NEW_PREFIX, validateProposal, type PlanProposal } from '@/domain/plan/proposal';
+import { printableFromTemplates, printableRoutine, type PrintablePlan } from '@/domain/plan/printable';
+import { SCHEDULE_KEY, normalizeSchedule } from '@/domain/plan/schedule';
 import { fileToProposal, planToFile, type PlanFile } from '@/domain/plan/share';
 import { findCatalogExercise } from '@/domain/training/catalog';
 import { uid } from '@/domain/training/stats';
@@ -192,3 +194,40 @@ export async function readPlanFile(raw: unknown): Promise<PlanProposal> {
   const lower = new Map(custom.map((e) => [e.name.trim().toLowerCase(), e.id]));
   return fileToProposal(raw, { knows, ownByName: (n) => lower.get(n.trim().toLowerCase()) });
 }
+
+// ── Printing ─────────────────────────────────────────────────────────────
+
+const ownerOf = async () => (await db.profile.get('me'))?.name?.trim() || undefined;
+
+/** The saved routines and the week (or the rotation), ready for the PDF. */
+export async function loadPrintablePlan(): Promise<PrintablePlan> {
+  const [templates, plan, custom, active, schedule, owner] = await Promise.all([
+    db.templates.toArray(),
+    db.plan.toArray(),
+    db.exercises.toArray(),
+    db.settings.get(ACTIVE_PLAN_KEY),
+    db.settings.get(SCHEDULE_KEY),
+    ownerOf(),
+  ]);
+  if (!templates.some((t) => t.exercises.length)) throw new ValidationError('Todavía no tienes rutinas que pasar a PDF.');
+  const s = normalizeSchedule(schedule?.value);
+  return printableFromTemplates(templates, plan, makeResolver(custom), {
+    name: (active?.value as ActivePlan | undefined)?.name ?? 'Mi plan de RUMBO',
+    owner,
+    rotation: s.mode === 'rotation' && s.rotation.length ? s.rotation : undefined,
+  });
+}
+
+const WEEKDAY = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+/** One saved routine, with the weekdays it is on. */
+export async function loadPrintableRoutine(templateId: number): Promise<PrintablePlan> {
+  const [t, plan, custom, owner] = await Promise.all([db.templates.get(templateId), db.plan.toArray(), db.exercises.toArray(), ownerOf()]);
+  if (!t) throw new ValidationError('No se encuentra la rutina.');
+  if (!t.exercises.length) throw new ValidationError('La rutina no tiene ejercicios todavía.');
+  const days = plan.filter((d) => !d.rest && d.templateId === templateId).sort((a, b) => a.weekday - b.weekday).map((d) => WEEKDAY[d.weekday]!);
+  return printableRoutine(t, makeResolver(custom), { owner, days });
+}
+
+/** The person's name for the cover, if they gave one. */
+export const printOwner = ownerOf;

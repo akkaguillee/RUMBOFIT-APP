@@ -1,6 +1,6 @@
-import { AlertTriangle, CalendarCheck, Check, Lightbulb, Printer, Repeat2, Share2, Undo2, Wand2 } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, Check, FileText, Lightbulb, Repeat2, Share2, Undo2, Wand2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSetting } from '@/db/hooks';
 import { ACTIVE_PLAN_KEY, PLAN_UNDO_KEY, undoPlanChange, type ActivePlan, type PlanUndo } from '@/db/repos/plan';
 import type { CoachMessage } from '@/domain/coach/types';
@@ -16,7 +16,8 @@ import { Sheet } from '@/ui/Sheet';
 import { Switch } from '@/ui/Switch';
 import { toast, toastError } from '@/ui/toast';
 import { applyProposalMessage } from './engine';
-import { printProposal, shareOrDownload } from './files';
+import { PdfSheet } from '../pdf/PdfSheet';
+import { shareOrDownload } from './files';
 
 const SOURCE_LABEL: Record<PlanProposal['source'], string> = {
   coach: 'Propuesta del coach',
@@ -36,6 +37,8 @@ export function ProposalCard({ message, resolve, canRefine, onRefine }: Props) {
   const p = message.proposal!;
   const [tab, setTab] = useState(() => p.week.find(Boolean) ?? p.routines[0]?.key ?? '');
   const [applyOpen, setApplyOpen] = useState(false);
+  const [pdfOpen, setPdfOpen] = useState(false);
+  const pdfSource = useMemo(() => (pdfOpen ? ({ kind: 'proposal', proposal: p } as const) : null), [pdfOpen, p]);
   const [undo] = useSetting<PlanUndo | null>(PLAN_UNDO_KEY, null);
   const routine = p.routines.find((r) => r.key === tab) ?? p.routines[0];
   const applied = !!message.applied;
@@ -186,7 +189,7 @@ export function ProposalCard({ message, resolve, canRefine, onRefine }: Props) {
           </>
         )}
         <span className="grow" />
-        <Button size="sm" variant="ghost" icon={<Printer />} aria-label="Imprimir o guardar en PDF" onClick={() => printProposal(p, resolve)}>
+        <Button size="sm" variant="ghost" icon={<FileText />} aria-label="Guardar en PDF" onClick={() => setPdfOpen(true)}>
           <span className="coach-hide-sm">PDF</span>
         </Button>
         <Button size="sm" variant="ghost" icon={<Share2 />} aria-label="Exportar el plan" onClick={() => void share()}>
@@ -195,6 +198,7 @@ export function ProposalCard({ message, resolve, canRefine, onRefine }: Props) {
       </div>
 
       <ApplySheet open={applyOpen} onClose={() => setApplyOpen(false)} message={message} />
+      <PdfSheet source={pdfSource} onClose={() => setPdfOpen(false)} />
     </div>
   );
 }

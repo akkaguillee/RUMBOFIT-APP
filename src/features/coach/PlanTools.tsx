@@ -1,12 +1,14 @@
-import { ChevronRight, FileDown, FileUp, LayoutGrid, Printer, Undo2 } from 'lucide-react';
+import { ChevronRight, FileDown, FileText, FileUp, LayoutGrid, Undo2 } from 'lucide-react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useExerciseLibrary, useSetting } from '@/db/hooks';
+import { useSetting } from '@/db/hooks';
 import { useCoachMessages } from '@/db/repos/coach';
 import { ACTIVE_PLAN_KEY, PLAN_UNDO_KEY, undoPlanChange, type ActivePlan, type PlanUndo } from '@/db/repos/plan';
 import { Button } from '@/ui/Button';
 import { toast, toastError } from '@/ui/toast';
 import { Mascot } from '../mascot/Mascot';
-import { exportCurrentPlan, printCurrentPlan } from './files';
+import { PdfSheet, type PdfSource } from '../pdf/PdfSheet';
+import { exportCurrentPlan } from './files';
 import './coach.css';
 
 /** The way into the coach from Entreno › Plan. */
@@ -32,7 +34,7 @@ export function CoachEntry({ hasPlan }: { hasPlan: boolean }) {
 /** Import, export, print and undo for the weekly plan. */
 export function PlanTools({ hasTemplates }: { hasTemplates: boolean }) {
   const navigate = useNavigate();
-  const { resolve } = useExerciseLibrary();
+  const [pdf, setPdf] = useState<PdfSource | null>(null);
   const [undo] = useSetting<PlanUndo | null>(PLAN_UNDO_KEY, null);
   const [active] = useSetting<ActivePlan | null>(ACTIVE_PLAN_KEY, null);
   return (
@@ -59,18 +61,7 @@ export function PlanTools({ hasTemplates }: { hasTemplates: boolean }) {
             >
               Exportar
             </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={<Printer />}
-              onClick={async () => {
-                try {
-                  await printCurrentPlan(resolve);
-                } catch (e) {
-                  toastError(e);
-                }
-              }}
-            >
+            <Button size="sm" variant="ghost" icon={<FileText />} onClick={() => setPdf({ kind: 'plan' })}>
               PDF
             </Button>
           </>
@@ -91,6 +82,7 @@ export function PlanTools({ hasTemplates }: { hasTemplates: boolean }) {
           </Button>
         )}
       </div>
+      <PdfSheet source={pdf} onClose={() => setPdf(null)} />
     </div>
   );
 }
