@@ -136,3 +136,7 @@ export function useSetting<T>(key: string, fallback: T): [T | undefined, (value:
 export function useMeasurements() {
   return useLiveQuery(async () => (await db.measurements.toArray()).sort((a, b) => a.date.localeCompare(b.date)), []);
 }
+
+export function usePhotos() {
+  return useLiveQuery(async () => (await db.photos.toArray()).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt), []);
+}
