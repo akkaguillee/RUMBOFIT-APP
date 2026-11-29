@@ -1,3 +1,4 @@
+import { checkinsForCoach, type WeeklyCheckin } from '../checkin';
 import { addDays, type DateKey } from '../dates';
 import type { PlanIntake } from '../plan/intake';
 import { estimateOneRepMax } from '../training/stats';
@@ -14,7 +15,8 @@ import type { AdaptReason, CoachMessage } from './types';
  * achievements, settings, or anything about other people.
  */
 
-export const CONSENT_VERSION = 1;
+// 2: the weekly review joined the data the coach reads.
+export const CONSENT_VERSION = 2;
 
 export const CATEGORIES: { id: string; title: string; detail: string }[] = [
   { id: 'answers', title: 'Tus respuestas al coach', detail: 'Objetivo, experiencia, días, tiempo, material y las limitaciones o preferencias que escribas.' },
@@ -22,6 +24,7 @@ export const CATEGORIES: { id: string; title: string; detail: string }[] = [
   { id: 'plan', title: 'Tu plan', detail: 'Tus rutinas, ejercicios, series, repeticiones, descansos y días de la semana.' },
   { id: 'training', title: 'Tus entrenamientos', detail: 'Series registradas (peso, repeticiones, tiempo y esfuerzo), duración y récords de las últimas 8 semanas.' },
   { id: 'bodyweight', title: 'Tu peso corporal', detail: 'Tus pesajes de las últimas 8 semanas y tu peso objetivo.' },
+  { id: 'checkins', title: 'Tu revisión semanal', detail: 'Cómo has dormido, tu energía y tu estrés (del 1 al 5), las sesiones hechas y el cambio de peso de las últimas 4 semanas. Nunca lo que escribas en ella.' },
   { id: 'chat', title: 'Lo que escribas', detail: 'Tus mensajes al coach y sus últimas respuestas, para que entienda la conversación.' },
 ];
 
@@ -219,6 +222,7 @@ export interface PayloadInput {
   weights: readonly WeightEntry[];
   custom: readonly Exercise[];
   messages: readonly CoachMessage[];
+  checkins?: readonly WeeklyCheckin[];
 }
 
 export interface CoachRequest {
@@ -247,6 +251,8 @@ export function buildPayload(task: CoachRequest['task'], d: PayloadInput, extra:
   if (task === 'chat' || task === 'review') {
     base.records = recordsPart(d.workouts, d.today);
     base.bodyweight = bodyweightPart(d.weights, d.profile, d.today);
+    const checkins = checkinsForCoach(d.checkins ?? []);
+    if (checkins.length) base.checkins = checkins;
   }
   if ((task === 'debrief' || task === 'adapt') && extra.workout && extra.resolve) base.session = sessionPart(extra.workout, extra.resolve);
   return base;

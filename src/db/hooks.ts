@@ -146,3 +146,8 @@ export function usePhotos() {
 export function useSchedule() {
   return useLiveQuery(async () => normalizeSchedule((await db.settings.get(SCHEDULE_KEY))?.value), []);
 }
+
+/** Weekly reviews, newest first. */
+export function useCheckins() {
+  return useLiveQuery(async () => (await db.checkins.toArray()).sort((a, b) => b.week.localeCompare(a.week)), []);
+}

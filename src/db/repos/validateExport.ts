@@ -1,4 +1,5 @@
 import { isProfilePhoto } from '@/domain/validation';
+import { isCheckin } from '@/domain/checkin';
 import type { TableName } from '../db';
 
 /* Row-level validation for backups. A file that passes is safe to render:
@@ -145,6 +146,7 @@ const ROW_CHECKS: Record<TableName, (r: Row) => boolean> = {
     num(r.createdAt) &&
     num(r.updatedAt),
   photos: (r) => autoId(r.id) && isDate(r.date) && (r.pose === 'front' || r.pose === 'side' || r.pose === 'back') && isProfilePhoto(r.image) && optStr(r.note) && num(r.createdAt),
+  checkins: (r) => autoId(r.id) && isCheckin(r),
 };
 
 /** Fields that must be unique within a table (primary keys and unique indexes). */
@@ -168,6 +170,7 @@ const UNIQUE: Partial<Record<TableName, string[]>> = {
   coach: ['id'],
   measurements: ['id'],
   photos: ['id'],
+  checkins: ['id', 'week'],
 };
 
 export const TABLE_LABELS: Record<TableName, string> = {
@@ -190,6 +193,7 @@ export const TABLE_LABELS: Record<TableName, string> = {
   coach: 'la conversación con el coach',
   measurements: 'las medidas',
   photos: 'las fotos de progreso',
+  checkins: 'las revisiones semanales',
 };
 
 /** Returns the first table with an invalid or duplicated row, or null if all rows are valid. */

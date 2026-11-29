@@ -82,7 +82,7 @@ async function withBusy<T>(label: string, fn: (progress: (s: number) => void) =>
 // ── Data from the device ─────────────────────────────────────────────────
 
 async function payloadInput(): Promise<PayloadInput & { knows: (id: string) => boolean; resolve: ReturnType<typeof makeResolver> }> {
-  const [profile, intake, templates, plan, workouts, weights, custom, messages] = await Promise.all([
+  const [profile, intake, templates, plan, workouts, weights, custom, messages, checkins] = await Promise.all([
     db.profile.get('me'),
     loadIntake(),
     db.templates.toArray(),
@@ -91,6 +91,7 @@ async function payloadInput(): Promise<PayloadInput & { knows: (id: string) => b
     db.weights.toArray(),
     db.exercises.toArray(),
     coachMessages(),
+    db.checkins.toArray(),
   ]);
   const resolve = makeResolver(custom);
   return {
@@ -103,6 +104,7 @@ async function payloadInput(): Promise<PayloadInput & { knows: (id: string) => b
     weights,
     custom: custom.filter((c) => !c.archived),
     messages,
+    checkins,
     knows: (id) => !!resolve(id),
     resolve,
   };

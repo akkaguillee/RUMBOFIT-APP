@@ -1,8 +1,9 @@
-import { CalendarDays, Check, ChevronRight, Dumbbell, Droplets, Footprints, Plus, Scale, ScanLine } from 'lucide-react';
+import { CalendarCheck, CalendarDays, Check, ChevronRight, Dumbbell, Droplets, Footprints, Plus, Scale, ScanLine } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAchievements, useSchedule } from '@/db/hooks';
+import { useAchievements, useCheckins, useSchedule } from '@/db/hooks';
+import { reviewWeekFor } from '@/domain/checkin';
 import { DEFAULT_SCHEDULE, planForDate } from '@/domain/plan/schedule';
 import { addWater } from '@/db/repos/tracking';
 import { nextAchievement } from '@/domain/achievements/engine';
@@ -56,6 +57,9 @@ export default function DashboardPage() {
   const ach = useAchievements();
   const schedule = useSchedule();
   const today = useToday();
+  const checkins = useCheckins();
+  // Friday to Monday: the week's review, until it's done.
+  const reviewDue = checkins !== undefined && [4, 5, 6, 0].includes(weekdayIndex(today)) && !checkins.some((c) => c.week === reviewWeekFor(today));
   const navigate = useNavigate();
   const [sheet, setSheet] = useState<'weight' | 'water' | 'steps' | null>(null);
 
@@ -288,6 +292,21 @@ export default function DashboardPage() {
               </span>
               <ChevronRight aria-hidden="true" style={{ width: 18, color: 'var(--text-3)', flex: 'none' }} />
             </GlassLinkCard>
+
+            {reviewDue && (
+              <GlassLinkCard to="/progresos?tab=semana" padded={false} rise={false} className="train-card checkin-prompt">
+                <span className="icon-tile icon-tile--accent">
+                  <CalendarCheck aria-hidden="true" />
+                </span>
+                <span className="grow">
+                  <span className="list-row__title" style={{ display: 'block' }}>
+                    Revisión semanal
+                  </span>
+                  <span className="list-row__sub">¿Qué tal la semana? Un minuto con Rumbi</span>
+                </span>
+                <ChevronRight aria-hidden="true" style={{ width: 18, color: 'var(--text-3)', flex: 'none' }} />
+              </GlassLinkCard>
+            )}
           </div>
         </motion.section>
 

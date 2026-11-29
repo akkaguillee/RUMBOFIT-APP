@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie';
 import { idbFactoryProxy, keyRangeProxy } from './backend';
 import { installIds } from './ids';
 import type { GoalSnapshot } from '@/domain/achievements/metrics';
+import type { WeeklyCheckin } from '@/domain/checkin';
 import type { CoachMessage } from '@/domain/coach/types';
 import type {
   AchievementUnlock,
@@ -50,6 +51,7 @@ export class RumboDB extends Dexie {
   coach!: EntityTable<CoachMessage, 'id'>;
   measurements!: EntityTable<MeasurementEntry, 'id'>;
   photos!: EntityTable<ProgressPhoto, 'id'>;
+  checkins!: EntityTable<WeeklyCheckin, 'id'>;
 
   constructor(name = 'rumbo') {
     super(name, { indexedDB: idbFactoryProxy, IDBKeyRange: keyRangeProxy });
@@ -76,6 +78,8 @@ export class RumboDB extends Dexie {
     this.version(3).stores({ coach: '++id, at' });
     // v4 adds body measurements and progress photos.
     this.version(4).stores({ measurements: '++id, date', photos: '++id, date' });
+    // v5 adds the weekly review (one per week).
+    this.version(5).stores({ checkins: '++id, &week' });
     // New records get ids that stay unique across the devices of an account.
     installIds(this);
   }
@@ -103,6 +107,7 @@ export const ALL_TABLES = [
   'coach',
   'measurements',
   'photos',
+  'checkins',
 ] as const;
 
 export type TableName = (typeof ALL_TABLES)[number];
