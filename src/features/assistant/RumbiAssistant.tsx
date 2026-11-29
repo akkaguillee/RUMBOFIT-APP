@@ -10,6 +10,7 @@ import { latestWeight } from '@/domain/weight';
 import { spring } from '@/ui/motion';
 import { cheer, subscribeCheer } from '@/ui/cheer';
 import { toast, toastError } from '@/ui/toast';
+import { LiquidLayer } from '@/ui/liquid/LiquidLayer';
 import { isLateHour, type MascotExpression } from '../mascot/expression';
 import { Mascot, type MascotHandle } from '../mascot/Mascot';
 import { StepsSheet } from '../shared/sheets/StepsSheet';
@@ -322,7 +323,8 @@ function RumbiDock({ hidden, onOpen }: DockProps) {
           data-tucked={tucked && !dragging}
           style={{ x, y }}
           initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.4 }}
-          animate={{ opacity: tucked && !dragging ? 0.82 : 1, scale: dragging ? 1.1 : tucked ? 0.88 : 1 }}
+          // Tucked, only Rumbi dims (CSS): an ancestor with opacity < 1 would leave the glass nothing to bend.
+          animate={{ opacity: 1, scale: dragging ? 1.1 : tucked ? 0.88 : 1 }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.4, transition: { duration: 0.16 } }}
           transition={spring.bouncy}
           aria-label="Abrir a Rumbi: consejos, atajos y ayuda"
@@ -345,7 +347,9 @@ function RumbiDock({ hidden, onOpen }: DockProps) {
             onOpen();
           }}
         >
-          <span className="rumbi-fab__disc" aria-hidden="true" />
+          <span className="rumbi-fab__disc" aria-hidden="true">
+            <LiquidLayer preset="bubble" />
+          </span>
           <Mascot handle={mascot} expression={face} size={MASCOT_SIZE} paused={tucked && !dragging && !beat} className="rumbi-fab__mascot" />
           <span id="rumbi-fab-hint" className="sr-only">
             Arrástralo o usa las flechas para moverlo.

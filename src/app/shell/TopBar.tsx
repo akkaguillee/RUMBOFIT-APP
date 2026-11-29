@@ -5,6 +5,7 @@ import type { Profile } from '@/domain/types';
 import { AccentButton } from '@/ui/AccentPicker';
 import { AvatarContent } from '@/ui/Avatar';
 import { ThemeToggle } from '@/ui/ThemeToggle';
+import { LiquidLayer } from '@/ui/liquid/LiquidLayer';
 import { useIsDesktop } from '@/ui/useMediaQuery';
 import { navItemFor } from '../nav';
 import { MoreMenu } from './MoreMenu';
@@ -41,10 +42,11 @@ export function TopBar({ profile }: { profile: Profile }) {
           </span>
         )}
         <div className="topbar__actions">
-          <AccentButton />
-          <ThemeToggle />
+          <AccentButton liquid />
+          <ThemeToggle liquid />
           {desktop ? (
             <Link to="/perfil" className="avatar-btn" data-photo={photo} aria-label={`Perfil de ${profile.name}`}>
+              {photo === undefined && <LiquidLayer preset="bubble" />}
               {avatar}
             </Link>
           ) : (
@@ -56,6 +58,7 @@ export function TopBar({ profile }: { profile: Profile }) {
               aria-haspopup="dialog"
               onClick={() => setMenu(true)}
             >
+              {photo === undefined && <LiquidLayer preset="bubble" />}
               {avatar}
             </button>
           )}

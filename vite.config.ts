@@ -60,6 +60,8 @@ export default defineConfig(({ mode }) => {
                   if (id.includes('lucide-react')) return 'icons';
                   // The PDF library loads only when a PDF is made: left to the lazy chunk that imports it.
                   if (/node_modules\/(pdf-lib|@pdf-lib|pako|tslib)\//.test(id)) return undefined;
+                  // Liquid glass loads only where the browser can draw it (never on iPhone).
+                  if (id.includes('liquid-glass-react')) return undefined;
                   // Rumbi's engine loads with Rumbi, never at start-up.
                   if (/node_modules\/(@bible-strong|ajv|fast-deep-equal|fast-uri|json-schema-traverse|require-from-string)\//.test(id)) return 'avatar';
                   return 'vendor';

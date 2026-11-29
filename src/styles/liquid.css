@@ -156,7 +156,7 @@
     0 8px 20px -10px var(--accent-glow);
 }
 
-.tab__pill,
+.tab-lens__drop,
 .icon-btn--accent,
 .btn--primary {
   box-shadow:
@@ -165,7 +165,7 @@
     0 10px 26px -10px var(--accent-glow);
 }
 
-.tab__pill::after,
+.tab-lens__drop::after,
 .icon-btn--accent::after {
   content: '';
   position: absolute;

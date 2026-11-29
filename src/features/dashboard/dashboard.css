@@ -77,25 +77,14 @@
   margin-bottom: 8px;
 }
 
-/* Handwritten sign-off: a short accent stroke, then the line, tilted a touch like a signature. */
+/* Handwritten sign-off, tilted a touch like a signature. */
 .greet__note {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+  display: inline-block;
   margin-top: var(--space-3);
-  font-size: 1.4rem;
+  font-size: 1.65rem;
+  line-height: 1.1;
   transform: rotate(-2deg);
   transform-origin: left center;
-}
-
-.greet__note::before {
-  content: '';
-  width: 22px;
-  height: 2px;
-  flex: none;
-  border-radius: 2px;
-  background: currentColor;
-  opacity: 0.55;
 }
 
 .greet__name {

@@ -4,6 +4,7 @@ import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { ACCENTS, useTheme } from '@/app/theme';
 import { Sheet } from './Sheet';
 import { spring } from './motion';
+import { LiquidLayer } from './liquid/LiquidLayer';
 
 /** Radio group of accent palettes. The new colour is revealed from the tapped swatch. */
 export function AccentPicker() {
@@ -66,7 +67,8 @@ export function AccentPicker() {
 }
 
 /** Top-bar button: a colour wheel with the current accent in the middle. */
-export function AccentButton() {
+/** `liquid`: real liquid glass behind it (the top bar). */
+export function AccentButton({ liquid = false }: { liquid?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -78,6 +80,7 @@ export function AccentButton() {
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
+        {liquid && <LiquidLayer preset="bubble" />}
         <span className="accent-btn__wheel" aria-hidden="true">
           <span className="accent-btn__dot" />
         </span>

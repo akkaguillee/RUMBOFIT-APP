@@ -1,0 +1,126 @@
+/* ── Liquid glass layer (liquid-glass-react) ──────────────────────────────
+   Sits behind a surface's content. The library draws, back to front: what
+   is behind, bent like through a drop of water and barely frosted; our tint;
+   then its rims of light.
+   ────────────────────────────────────────────────────────────────────── */
+
+.lq-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+
+  /* Frost and tint per surface. Little frost, so you can see what is behind
+     bend; enough tint that text on the glass stays legible. */
+  --lq-blur: 1.5px;
+  --lq-tint: rgba(13, 12, 22, 0.26);
+}
+
+:root[data-theme='light'] .lq-layer {
+  --lq-tint: rgba(255, 255, 255, 0.34);
+}
+
+.lq-layer[data-preset='lens'],
+:root[data-theme='light'] .lq-layer[data-preset='lens'] {
+  --lq-blur: 0.5px;
+  --lq-tint: linear-gradient(180deg, color-mix(in srgb, var(--acc-hi, var(--accent)) 72%, transparent), color-mix(in srgb, var(--acc-lo, var(--accent)) 80%, transparent));
+}
+
+.lq-layer[data-preset='bubble'] {
+  --lq-blur: 1px;
+  --lq-tint: rgba(13, 12, 22, 0.2);
+}
+
+:root[data-theme='light'] .lq-layer[data-preset='bubble'] {
+  --lq-tint: rgba(255, 255, 255, 0.3);
+}
+
+.lq-layer[data-preset='panel'] {
+  --lq-blur: 5px;
+  --lq-tint: rgba(13, 12, 22, 0.38);
+}
+
+:root[data-theme='light'] .lq-layer[data-preset='panel'] {
+  --lq-tint: rgba(255, 255, 255, 0.5);
+}
+
+.lq-layer[data-preset='toast'] {
+  --lq-blur: 3px;
+  --lq-tint: rgba(13, 12, 22, 0.46);
+}
+
+:root[data-theme='light'] .lq-layer[data-preset='toast'] {
+  --lq-tint: rgba(255, 255, 255, 0.6);
+}
+
+.lq-glass {
+  position: absolute;
+  inset: 0;
+}
+
+.lq-glass:not([data-ready]) {
+  visibility: hidden;
+}
+
+/* The library's container is called .glass, like RUMBO's own material:
+   inside the layer, ours steps aside (no second blur, rim or sheen). Its
+   drop shadow is softened to RUMBO's (the library's is heavy on light). */
+.lq-layer .glass {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  isolation: auto;
+  box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.45) !important;
+}
+
+:root[data-theme='light'] .lq-layer .glass {
+  box-shadow: 0 10px 26px -10px rgba(40, 28, 90, 0.28) !important;
+}
+
+.lq-layer[data-preset='lens'] .glass {
+  box-shadow: 0 8px 20px -10px var(--accent-glow) !important;
+}
+
+.lq-layer .glass::before,
+.lq-layer .glass::after {
+  content: none;
+}
+
+.lq-layer .glass__warp {
+  -webkit-backdrop-filter: blur(var(--lq-blur)) saturate(170%) !important;
+  backdrop-filter: blur(var(--lq-blur)) saturate(170%) !important;
+}
+
+/* The rims' light without mix-blend-mode: blending would make Chrome isolate
+   the layer, and the glass would then see (and bend) nothing behind it. */
+.lq-glass > span {
+  mix-blend-mode: normal !important;
+}
+
+/* Its content box only holds the tint: no system font or text shadow. */
+.lq-layer .glass__warp + div {
+  font: inherit !important;
+  line-height: 0 !important;
+  text-shadow: none !important;
+}
+
+.lq-layer__tint {
+  display: block;
+  background: var(--lq-tint);
+}
+
+/* A surface with the layer showing: its own blur, fill and rim step aside.
+   No isolation either: in Chrome an isolated ancestor hides everything behind
+   it from the glass, which would then bend nothing. */
+[data-liquid='on'] {
+  isolation: auto !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: transparent !important;
+}
+
+[data-liquid='on'].glass::before,
+[data-liquid='on'].glass::after {
+  content: none;
+}

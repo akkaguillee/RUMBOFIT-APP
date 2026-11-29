@@ -72,6 +72,15 @@
   translate: 0 -3px;
 }
 
+/* Tucked into the edge, Rumbi dims a little (the disc stays, so its glass keeps bending what is behind). */
+.rumbi-fab__mascot {
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.rumbi-fab[data-tucked='true'] .rumbi-fab__mascot {
+  opacity: 0.82;
+}
+
 .rumbi-fab:focus-visible {
   outline-offset: 4px;
 }

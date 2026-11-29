@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useTheme } from '@/app/theme';
+import { LiquidLayer } from './liquid/LiquidLayer';
 
 function Moon() {
   return (
@@ -24,7 +25,8 @@ function Sun() {
  * Moon in dark mode, sun in light mode. The icon rotates out while the new
  * one rises in; the theme itself is revealed with a circular transition.
  */
-export function ThemeToggle() {
+/** `liquid`: real liquid glass behind it (the top bar). */
+export function ThemeToggle({ liquid = false }: { liquid?: boolean }) {
   const { theme, toggle } = useTheme();
   const dark = theme === 'dark';
   return (
@@ -38,6 +40,7 @@ export function ThemeToggle() {
       aria-label={dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
       title={dark ? 'Modo oscuro activo · cambiar a claro' : 'Modo claro activo · cambiar a oscuro'}
     >
+      {liquid && <LiquidLayer preset="bubble" />}
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={theme}

@@ -2,6 +2,7 @@ import { AlertTriangle, Check, Info } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useSyncExternalStore } from 'react';
 import { cx } from './cx';
+import { LiquidLayer } from './liquid/LiquidLayer';
 import { spring } from './motion';
 import { dismissToast, getToasts, subscribeToasts } from './toast';
 
@@ -23,6 +24,7 @@ export function ToastViewport() {
               animate={{ opacity: 1, y: 0, scale: 1, transition: spring.bouncy }}
               exit={{ opacity: 0, y: 12, transition: { duration: 0.16 } }}
             >
+              <LiquidLayer preset="toast" radius={20} />
               <span className="toast__icon" aria-hidden="true">
                 <Icon />
               </span>

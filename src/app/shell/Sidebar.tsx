@@ -7,6 +7,7 @@ import { sectionHidden } from '@/domain/modules';
 import { spring } from '@/ui/motion';
 import { ACCOUNT_NAV, PRIMARY_NAV, sectionOf, type NavItem } from '../nav';
 import { AvatarContent } from '@/ui/Avatar';
+import { LiquidLayer } from '@/ui/liquid/LiquidLayer';
 
 function SideLink({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = item.icon;
@@ -27,6 +28,7 @@ export function Sidebar({ profile }: { profile: Profile }) {
   return (
     <aside className="sidebar" aria-label="Navegación principal">
       <div className="sidebar__panel glass glass--nav">
+        <LiquidLayer preset="panel" radius={30} />
         <NavLink to="/" className="sidebar__brand" aria-label="RUMBO · Inicio">
           <RunnerMark size={40} />
           <Wordmark height={17} />
