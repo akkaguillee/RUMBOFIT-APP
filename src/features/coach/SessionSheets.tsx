@@ -2,15 +2,16 @@ import { Check, Repeat2, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { alternativesFor, swapOpenSets } from '@/domain/coach/local';
 import { ADAPT_REASONS, type AdaptReason, type SessionChange } from '@/domain/coach/types';
-import { platesFor, warmupRamp } from '@/domain/plan/progression';
+import { warmupRamp } from '@/domain/plan/progression';
+import { BAR_TYPES, PLATE_SETUP_KEY, STANDARD_PLATES, barWeight, inventory, loadBar, normalizePlateSetup, type PlateSetup } from '@/domain/training/plates';
+import { useSetting } from '@/db/hooks';
 import { muscleShort } from '@/domain/training/catalog';
 import { uid } from '@/domain/training/stats';
 import type { Exercise, Workout, WorkoutExercise } from '@/domain/types';
 import { formatNumber, parseDecimal } from '@/domain/units';
 import { Button } from '@/ui/Button';
 import { cx } from '@/ui/cx';
-import { TextAreaField, TextField } from '@/ui/Field';
-import { Segmented } from '@/ui/Segmented';
+import { SelectField, TextAreaField, TextField } from '@/ui/Field';
 import { Sheet } from '@/ui/Sheet';
 import { toast, toastError } from '@/ui/toast';
 import { adaptSession, applySessionAnswer, useAiAvailable, type AdaptAnswer } from './engine';
@@ -20,43 +21,99 @@ import './coach.css';
 type Resolve = (id: string) => Exercise | undefined;
 const kg = (n: number) => formatNumber(n, n % 1 ? 2 : 0);
 
-/** Plates on each side of the bar for a load, and a warm-up ramp to get there. */
+/** Plates on each side of the bar, with the bars and plates the person has, and a warm-up ramp. */
 export function PlateSheet({ open, onClose, initialKg }: { open: boolean; onClose: () => void; initialKg?: number }) {
   // null: follow the set's weight until the person types their own.
   const [typed, setTyped] = useState<string | null>(null);
-  const [bar, setBar] = useState<'20' | '15' | '10'>('20');
+  const [rawSetup, saveSetup] = useSetting<unknown>(PLATE_SETUP_KEY, null);
+  // Local copy so quick changes in a row build on each other instead of on the last saved value.
+  const [local, setLocal] = useState<PlateSetup | null>(null);
+  const setup = local ?? normalizePlateSetup(rawSetup);
+  const [mine, setMine] = useState(false);
+  const [pick, setPick] = useState<'below' | 'above'>('below');
+  const [barText, setBarText] = useState<string | null>(null);
   const value = typed ?? (initialKg ? String(initialKg).replace('.', ',') : '');
-  const setValue = setTyped;
   const close = () => {
     setTyped(null);
+    setMine(false);
+    setLocal(null);
     onClose();
   };
+  const update = (patch: Partial<PlateSetup>) => {
+    const next = { ...setup, ...patch };
+    setLocal(next);
+    void saveSetup(next).catch(toastError);
+  };
   const total = parseDecimal(value) ?? 0;
-  const barKg = Number(bar);
-  const load = platesFor(total, barKg);
+  const barKg = barWeight(setup);
+  const result = total > 0 ? loadBar(total, setup) : null;
   const below = total > 0 && total < barKg;
+  const shown = result?.exact ?? (pick === 'above' ? (result?.above ?? result?.below) : (result?.below ?? result?.above));
+  const barType = BAR_TYPES.find((b) => b.id === setup.bar)!;
   return (
-    <Sheet open={open} onClose={close} title="Discos por lado" description="Cuánto cargar a cada lado de la barra con los discos habituales.">
+    <Sheet open={open} onClose={close} title="Discos por lado" description="Con tu barra y los discos que tienes.">
       <div className="vstack" style={{ gap: 16 }}>
+        <TextField label="Peso total" inputMode="decimal" suffix="kg" value={value} onChange={(e) => setTyped(e.target.value)} />
+        <div className="bar-picker" role="radiogroup" aria-label="Barra">
+          {BAR_TYPES.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              role="radio"
+              aria-checked={setup.bar === b.id}
+              className="bar-chip pressable"
+              onClick={() => {
+                setBarText(null);
+                update({ bar: b.id });
+              }}
+            >
+              <span className="bar-chip__name">{b.name}</span>
+              <span className="bar-chip__kg">{kg(barWeight(setup, b.id))} kg</span>
+            </button>
+          ))}
+        </div>
         <div className="hstack" style={{ gap: 12, alignItems: 'flex-end' }}>
-          <TextField label="Peso total" inputMode="decimal" suffix="kg" value={value} onChange={(e) => setValue(e.target.value)} />
-          <Segmented
-            label="Barra"
-            options={[
-              { value: '20', label: '20 kg' },
-              { value: '15', label: '15 kg' },
-              { value: '10', label: '10 kg' },
-            ]}
-            value={bar}
-            onChange={setBar}
+          <TextField
+            label={`Peso de la barra (${barType.name.toLowerCase()})`}
+            hint={barType.hint}
+            inputMode="decimal"
+            suffix="kg"
+            fieldClassName="grow"
+            value={barText ?? kg(barKg).replace('.', ',')}
+            onChange={(e) => setBarText(e.target.value)}
+            onBlur={() => {
+              const v = barText === null ? null : parseDecimal(barText);
+              if (v !== null && v >= 0 && v <= 60) update({ barKg: { ...setup.barKg, [setup.bar]: v } });
+              setBarText(null);
+            }}
           />
         </div>
-        {total > 0 && !below && (
+
+        {result && !below && shown && (
           <div className="plates">
+            {!result.exact && (
+              <div className="plates__miss">
+                <p className="t-small" style={{ margin: 0 }}>
+                  Con tus discos no llegas a {kg(total)} kg justos. Lo más cercano:
+                </p>
+                <div className="plates__options" role="radiogroup" aria-label="Carga más cercana">
+                  {result.below && (
+                    <button type="button" role="radio" aria-checked={shown === result.below} className="chip" onClick={() => setPick('below')}>
+                      {kg(result.below.total)} kg
+                    </button>
+                  )}
+                  {result.above && (
+                    <button type="button" role="radio" aria-checked={shown === result.above} className="chip" onClick={() => setPick('above')}>
+                      {kg(result.above.total)} kg
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
             <div className="plates__bar" aria-hidden="true">
               <span className="plates__sleeve" />
               <span className="plates__stack">
-                {[...load.perSide].reverse().map((p, i) => (
+                {[...shown.perSide].reverse().map((p, i) => (
                   <span key={i} className="plates__plate" style={{ height: 40 + Math.min(70, p * 3) }}>
                     {kg(p)}
                   </span>
@@ -64,7 +121,7 @@ export function PlateSheet({ open, onClose, initialKg }: { open: boolean; onClos
               </span>
               <span className="plates__shaft" />
               <span className="plates__stack">
-                {load.perSide.map((p, i) => (
+                {shown.perSide.map((p, i) => (
                   <span key={i} className="plates__plate" style={{ height: 40 + Math.min(70, p * 3) }}>
                     {kg(p)}
                   </span>
@@ -73,27 +130,72 @@ export function PlateSheet({ open, onClose, initialKg }: { open: boolean; onClos
               <span className="plates__sleeve" />
             </div>
             <p className="t-small" style={{ margin: 0 }}>
-              {load.perSide.length ? 'En cada lado:' : 'Solo la barra.'}
+              {shown.perSide.length ? `En cada lado${result.exact ? '' : ` (${kg(shown.total)} kg en total)`}:` : 'Solo la barra.'}
             </p>
-            {load.perSide.length > 0 && (
+            {shown.perSide.length > 0 && (
               <div className="plates__list">
-                {load.perSide.map((p, i) => (
+                {shown.perSide.map((p, i) => (
                   <span key={i}>{kg(p)} kg</span>
                 ))}
               </div>
             )}
-            {load.leftover > 0 && <p className="t-small" style={{ color: 'var(--warn-text)', margin: 0 }}>Faltan {kg(load.leftover)} kg por lado que no se pueden poner con discos estándar.</p>}
-            {total >= barKg + 20 && (
+            {shown.total >= barKg + 20 && (
               <p className="t-small" style={{ margin: 0, textAlign: 'center' }}>
-                Calentamiento sugerido: {warmupRamp(total, barKg).map((w) => `${kg(w.kg)} × ${w.reps}`).join(' · ')}
+                Calentamiento sugerido: {warmupRamp(shown.total, barKg).map((w) => `${kg(w.kg)} × ${w.reps}`).join(' · ')}
               </p>
             )}
           </div>
         )}
-        {below && <p className="t-small">El peso es menor que la barra de {bar} kg.</p>}
+        {result && !below && !shown && <p className="t-small">Con tus discos no se puede cargar nada en esta barra. Revisa «Mis discos».</p>}
+        {below && <p className="t-small">El peso es menor que la barra ({kg(barKg)} kg).</p>}
+
+        <div className="plates-mine">
+          <button type="button" className="plates-mine__toggle" aria-expanded={mine} onClick={() => setMine((m) => !m)}>
+            Mis discos
+            <span className="t-small t-muted">{mine ? 'Ocultar' : summary(setup)}</span>
+          </button>
+          {mine && (
+            <ul className="plates-mine__list">
+              {STANDARD_PLATES.map((p) => {
+                const key = String(p);
+                const v = setup.pairs[key];
+                const current = v === undefined ? '0' : v === null ? 'all' : String(v);
+                return (
+                  <li key={p}>
+                    <span className="plates-mine__kg">{kg(p)} kg</span>
+                    <SelectField
+                      label={`Pares de discos de ${kg(p)} kg`}
+                      hideLabel
+                      fieldClassName="plates-mine__select"
+                      value={current}
+                      options={PAIR_OPTIONS}
+                      onChange={(e) => {
+                        const n = e.target.value;
+                        update({ pairs: { ...setup.pairs, [key]: n === 'all' ? null : Number(n) } });
+                      }}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </div>
     </Sheet>
   );
+}
+
+const PAIR_OPTIONS = [
+  { value: 'all', label: 'Los que haga falta' },
+  { value: '0', label: 'No tengo' },
+  ...Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: `${i + 1} ${i === 0 ? 'par' : 'pares'}` })),
+];
+
+function summary(s: PlateSetup): string {
+  const inv = inventory(s);
+  if (!inv.length) return 'Ninguno';
+  if (inv.every((p) => p.count === Infinity) && inv.length >= 7) return 'Los de un gimnasio';
+  return inv.map((p) => kg(p.kg)).join(' · ') + ' kg';
 }
 
 /** Another exercise for when the machine is taken: unfinished sets move to it. */

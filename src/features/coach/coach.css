@@ -1539,3 +1539,101 @@
   gap: 4px;
   margin-left: -8px;
 }
+
+/* ── Plate calculator: bars and the plates someone has ─────────────── */
+.bar-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.bar-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline);
+  background: var(--control-fill);
+  color: var(--text-1, var(--title));
+  text-align: left;
+}
+
+.bar-chip[aria-checked='true'] {
+  border-color: transparent;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.bar-chip__name {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--title);
+}
+
+.bar-chip__kg {
+  font-size: var(--text-xs);
+  color: var(--text-2);
+}
+
+.bar-chip[aria-checked='true'] .bar-chip__kg {
+  color: var(--accent-text);
+}
+
+.plates__miss {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.plates-mine {
+  border-top: 1px solid var(--divider);
+  padding-top: 12px;
+}
+
+.plates-mine__toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: var(--weight-semibold);
+  color: var(--title);
+}
+
+.plates-mine__list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.plates-mine__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.plates-mine__kg {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.plates-mine__select {
+  width: 12rem;
+  margin: 0;
+}
+
+.plates__options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
