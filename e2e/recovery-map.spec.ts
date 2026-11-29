@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { dateKey, onboard } from './helpers';
+import { dateKey, dismissCelebration, onboard } from './helpers';
 
 test('muscle map: recovering and neglected muscles', async ({ page }) => {
   await onboard(page);
@@ -13,6 +13,7 @@ test('muscle map: recovering and neglected muscles', async ({ page }) => {
   await page.getByRole('dialog', { name: 'Importar historial' }).locator('input[type=file]').setInputFiles({ name: 's.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await page.getByRole('button', { name: 'Importar 1 sesión' }).click();
   await expect(page.getByText('1 sesión importada')).toBeVisible();
+  await dismissCelebration(page);
   await page.goto('/entreno?tab=stats');
   await page.getByRole('radio', { name: 'Recuperación' }).click();
   await expect(page.locator('.state-list').getByRole('button', { name: 'Pectorales' })).toBeVisible();

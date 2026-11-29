@@ -16,6 +16,7 @@ import { useToday } from '@/ui/useToday';
 import { BarChart } from '../shared/BarChart';
 import { MuscleMap } from './bodymap/MuscleMap';
 import { StateMap } from './bodymap/StateMap';
+import { StrengthCard } from './StrengthCard';
 import { lastTrained, neglectedMuscles, recoveringMuscles } from '@/domain/training/recovery';
 
 const MAP_MODES = [
@@ -216,6 +217,8 @@ export function StatsPanel({ profile }: { profile: Profile }) {
           </p>
         </GlassCard>
       )}
+
+      <StrengthCard workouts={workouts} bodyKg={bodyKg} profile={profile} />
 
       {data.records.length > 0 && (
         <GlassCard aria-labelledby="st-prs">
