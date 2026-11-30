@@ -11,7 +11,7 @@
 import { db } from '@/db/db';
 import { MODULES_KEY, normalizeModules, type ModuleSet } from '@/domain/modules';
 
-export type ReminderKind = 'train' | 'water' | 'weigh' | 'rumbi' | 'review';
+export type ReminderKind = 'train' | 'water' | 'weigh' | 'rumbi' | 'review' | 'coach';
 
 export interface Reminder {
   id: string;
@@ -35,7 +35,7 @@ const STANDALONE = import.meta.env.MODE === 'standalone';
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 
 /** A reminder whose section is switched off (Perfil › Secciones) is neither shown nor sent. */
-const MODULE_OF: Record<ReminderKind, keyof ModuleSet | null> = { train: 'training', water: 'habits', weigh: 'body', review: 'body', rumbi: null };
+const MODULE_OF: Record<ReminderKind, keyof ModuleSet | null> = { train: 'training', water: 'habits', weigh: 'body', review: 'body', rumbi: null, coach: 'training' };
 
 export function reminderAllowed(kind: ReminderKind, modules: ModuleSet): boolean {
   const m = MODULE_OF[kind];
@@ -49,6 +49,9 @@ export function defaultReminders(trainingDays: number[]): Reminder[] {
     { id: 'water-pm', kind: 'water', on: false, time: '17:00', days: EVERY_DAY },
     { id: 'weigh', kind: 'weigh', on: false, time: '08:00', days: [0] },
     { id: 'rumbi', kind: 'rumbi', on: true, time: '09:30', days: EVERY_DAY },
+    // «Rumbi te escribe»: a question that opens the coach chat.
+    { id: 'coach-am', kind: 'coach', on: false, time: '08:30', days: EVERY_DAY },
+    { id: 'coach-pm', kind: 'coach', on: true, time: '20:30', days: EVERY_DAY },
     { id: 'review', kind: 'review', on: true, time: '19:00', days: [6] },
   ];
 }

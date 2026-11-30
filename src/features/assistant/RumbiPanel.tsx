@@ -59,7 +59,7 @@ const FAMILIES: { id: string; label: string; topics: TipTopic[]; empty: string }
 ];
 
 const HELP: { to: string; label: string; sub: string; icon: LucideIcon }[] = [
-  { to: '/entreno/coach', label: 'Tu coach de entrenamiento', sub: 'Un plan con unas preguntas, importar el tuyo o ajustarlo', icon: Dumbbell },
+  { to: '/entreno/coach', label: 'Tu coach de entrenamiento', sub: 'Chatea con él o crea y ajusta tu plan · atajo: mantén pulsado a Rumbi', icon: Dumbbell },
   { to: '/progresos?tab=calorias', label: 'Cómo se calculan tus calorías', sub: 'Metabolismo basal, actividad y objetivo', icon: Calculator },
   { to: '/progresos?tab=imc', label: 'Tu IMC y su evolución', sub: 'Qué indica y qué no', icon: Scale },
   { to: '/perfil#goal', label: 'Ajustar tu objetivo', sub: 'Objetivo, pesos y nivel de actividad', icon: Target },

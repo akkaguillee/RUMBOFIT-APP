@@ -1,10 +1,11 @@
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useWeights } from '@/db/hooks';
+import { useModules, useWeights } from '@/db/hooks';
 import { getActiveWorkout } from '@/db/repos/training';
 import { addWater } from '@/db/repos/tracking';
 import { todayKey } from '@/domain/dates';
+import { sectionHidden } from '@/domain/modules';
 import type { Profile } from '@/domain/types';
 import { latestWeight } from '@/domain/weight';
 import { spring } from '@/ui/motion';
@@ -30,6 +31,8 @@ const IDLE_MS = 2800;
 const FIRST_IDLE_MS = 4500;
 /** Movement (px) before a press becomes a drag. */
 const DRAG_SLOP = 6;
+/** Holding Rumbi this long (without dragging) opens the chat with the coach. */
+const LONG_PRESS = 450;
 
 let safeProbe: HTMLDivElement | null = null;
 /** The bottom safe-area inset (home indicator), read from a hidden probe since env() is CSS-only. */
@@ -85,6 +88,8 @@ const isTextField = (el: Element | null) =>
 interface DockProps {
   hidden: boolean;
   onOpen: () => void;
+  /** Long press: straight to the chat with the coach (absent with Entreno switched off). */
+  onChat?: () => void;
 }
 
 /**
@@ -95,7 +100,7 @@ interface DockProps {
  * covers navigation, forms or charts for long; it steps aside for dialogs,
  * the on-screen keyboard, the rest timer and toasts.
  */
-function RumbiDock({ hidden, onOpen }: DockProps) {
+function RumbiDock({ hidden, onOpen, onChat }: DockProps) {
   const prefs = useRumbiPrefs();
   const reduce = !!useReducedMotion();
   const x = useMotionValue(-200);
@@ -110,6 +115,8 @@ function RumbiDock({ hidden, onOpen }: DockProps) {
   const drag = useRef<{ id: number; px: number; py: number; x: number; y: number; moved: boolean; lastX: number; lastT: number; vx: number } | null>(null);
   const suppressClick = useRef(false);
   const idleTimer = useRef(0);
+  const longTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(longTimer.current), []);
   const placed = useRef(false);
   /** Where the drop animation is already heading, so the re-dock that follows doesn't restart it. */
   const aimed = useRef<{ x: number; y: number } | null>(null);
@@ -236,6 +243,21 @@ function RumbiDock({ hidden, onOpen }: DockProps) {
     suppressClick.current = false;
     window.clearTimeout(idleTimer.current);
     mascot.current?.press();
+    window.clearTimeout(longTimer.current);
+    if (onChat) {
+      const id = e.pointerId;
+      longTimer.current = window.setTimeout(() => {
+        const d = drag.current;
+        if (!d || d.id !== id || d.moved) return;
+        // Held without dragging: chat with the coach (the release that follows is not a tap).
+        drag.current = null;
+        suppressClick.current = true;
+        mascot.current?.cancelPress();
+        mascot.current?.tap();
+        navigator.vibrate?.(12);
+        onChat();
+      }, LONG_PRESS);
+    }
   };
 
   const onPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -247,6 +269,7 @@ function RumbiDock({ hidden, onOpen }: DockProps) {
       if (Math.hypot(dx, dy) < DRAG_SLOP) return;
       d.moved = true;
       window.clearTimeout(idleTimer.current);
+      window.clearTimeout(longTimer.current);
       setDragging(true);
       setTucked(false);
       mascot.current?.cancelPress();
@@ -260,6 +283,7 @@ function RumbiDock({ hidden, onOpen }: DockProps) {
   };
 
   const finish = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    window.clearTimeout(longTimer.current);
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
@@ -335,6 +359,7 @@ function RumbiDock({ hidden, onOpen }: DockProps) {
           onPointerUp={finish}
           onPointerCancel={finish}
           onKeyDown={onKeyDown}
+          onContextMenu={(e) => e.preventDefault()}
           onFocus={() => {
             if (!drag.current) wake();
           }}
@@ -352,7 +377,7 @@ function RumbiDock({ hidden, onOpen }: DockProps) {
           </span>
           <Mascot handle={mascot} expression={face} size={MASCOT_SIZE} paused={tucked && !dragging && !beat} className="rumbi-fab__mascot" />
           <span id="rumbi-fab-hint" className="sr-only">
-            Arrástralo o usa las flechas para moverlo.
+            Arrástralo o usa las flechas para moverlo.{onChat ? ' Mantenlo pulsado para hablar con tu coach.' : ''}
           </span>
         </motion.button>
       )}
@@ -374,6 +399,7 @@ export function RumbiAssistant({ profile }: { profile: Profile }) {
   const onCoach = location.pathname.startsWith('/entreno/coach');
   const [log, setLog] = useState<QuickLog | null>(null);
   const u = unitsApi(profile.units);
+  const coachOn = !sectionHidden('/entreno', useModules());
 
   if (!prefs.enabled) return null;
 
@@ -389,7 +415,7 @@ export function RumbiAssistant({ profile }: { profile: Profile }) {
 
   return (
     <>
-      <RumbiDock hidden={open || onCoach} onOpen={() => setOpen(true)} />
+      <RumbiDock hidden={open || onCoach} onOpen={() => setOpen(true)} onChat={coachOn ? () => navigate('/entreno/coach') : undefined} />
       <RumbiPanel
         open={open}
         onClose={() => setOpen(false)}

@@ -85,6 +85,13 @@ describe('push: service', () => {
     expect(sent).toHaveLength(3);
   });
 
+  it('«Rumbi te escribe» is a reminder like the others: only its kind and id travel', async () => {
+    const { service, sent } = setup('2026-11-30T19:31:00Z'); // 20:31 in Madrid
+    await service.subscribe({ subscription: sub(), tz: 'Europe/Madrid', reminders: [{ id: 'coach-pm', kind: 'coach', time: '20:30', days: [0, 1, 2, 3, 4, 5, 6] }] });
+    expect((await service.run()).sent).toBe(1);
+    expect(JSON.parse(sent[0]!.payload)).toEqual({ kind: 'coach', id: 'coach-pm' });
+  });
+
   it('forgets a device the push service says is gone, and keeps it on other errors', async () => {
     const { service, failWith, kv } = setup();
     await service.subscribe({ subscription: sub(), tz: 'Europe/Madrid', reminders });

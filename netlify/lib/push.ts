@@ -15,7 +15,7 @@ import type { KV } from './cloud/store';
  * private one never leaves the server.
  */
 
-export const REMINDER_KINDS = ['train', 'water', 'weigh', 'rumbi', 'review'] as const;
+export const REMINDER_KINDS = ['train', 'water', 'weigh', 'rumbi', 'review', 'coach'] as const;
 export type ReminderKind = (typeof REMINDER_KINDS)[number];
 
 export interface Reminder {

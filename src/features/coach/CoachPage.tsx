@@ -18,7 +18,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useExerciseLibrary, useTemplates } from '@/db/hooks';
-import { clearCoachChat, useCoachConsent, useCoachMessages, withdrawCoachConsent } from '@/db/repos/coach';
+import { clearCoachChat, giveCoachConsent, useCoachConsent, useCoachMessages, withdrawCoachConsent } from '@/db/repos/coach';
+import { isAskKey } from '@/domain/coach/asks';
 import { CATEGORIES, NEVER_SENT } from '@/domain/coach/payload';
 import type { CoachMessage } from '@/domain/coach/types';
 import type { PlanProposal } from '@/domain/plan/proposal';
@@ -30,7 +31,7 @@ import { Sheet } from '@/ui/Sheet';
 import { toast } from '@/ui/toast';
 import { Mascot } from '../mascot/Mascot';
 import { ChangesCard, DebriefCard } from './Cards';
-import { debriefWorkout, lastWorkoutId, refinePlan, reviewPlan, sendChat, useAiAvailable, useCoachBusy } from './engine';
+import { debriefWorkout, lastWorkoutId, refinePlan, reviewPlan, rumbiAsks, sendChat, useAiAvailable, useCoachBusy } from './engine';
 import { ImportSheet, StartersSheet } from './ImportSheets';
 import { ProposalCard } from './ProposalCard';
 import './coach.css';
@@ -61,6 +62,7 @@ export default function CoachPage() {
   const [startersOpen, setStartersOpen] = useState(() => params.get('accion') === 'inicio');
   const [menuOpen, setMenuOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const reduce = useReducedMotion();
@@ -86,6 +88,19 @@ export default function CoachPage() {
       setParams({}, { replace: true });
     })();
   }, [params, setParams, ai, aiReady, consent]);
+
+  // «Rumbi te escribe»: from the notification, /entreno/coach?rumbi=<key> puts his question in the chat.
+  const asked = useRef(false);
+  useEffect(() => {
+    const key = params.get('rumbi');
+    if (!key || asked.current || ai === null || consent === undefined) return;
+    asked.current = true;
+    void (async () => {
+      if (isAskKey(key)) await rumbiAsks(key);
+      setParams({}, { replace: true });
+      if (ai && consent) inputRef.current?.focus({ preventScroll: true });
+    })();
+  }, [params, setParams, ai, consent]);
 
   if (messages === undefined || templates === undefined || consent === undefined) return <Loader />;
 
@@ -240,18 +255,65 @@ export default function CoachPage() {
             </IconButton>
           </form>
         ) : (
-          <p className="coach-offline">
-            {ai === false
-              ? 'El chat con IA aún no está activo. Crear, importar y analizar funcionan en tu dispositivo.'
-              : ai === null
-                ? 'Comprobando el coach…'
-                : 'Para chatear con el coach con IA, actívalo desde el menú (···) y acepta qué datos se envían.'}
-          </p>
+          <div className="coach-offline">
+            <p style={{ margin: 0 }}>
+              {ai === false
+                ? 'El chat con IA aún no está activo. Crear, importar y analizar funcionan en tu dispositivo.'
+                : ai === null
+                  ? 'Comprobando el coach…'
+                  : 'Para contestarle a Rumbi y chatear con él, activa el chat con IA y mira antes qué datos se envían.'}
+            </p>
+            {ai && (
+              <Button size="sm" icon={<Sparkles />} onClick={() => setConsentOpen(true)}>
+                Activar el chat con IA
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
       <ImportSheet open={importOpen} onClose={() => setImportOpen(false)} ai={aiReady} onDone={() => undefined} />
       <StartersSheet open={startersOpen} onClose={() => setStartersOpen(false)} onDone={() => undefined} />
+
+      <Sheet
+        open={consentOpen}
+        onClose={() => setConsentOpen(false)}
+        title="Tu coach con IA"
+        description="Para responderte, el coach envía estos datos, a través del servidor de RUMBO, al servicio de IA que usa (Claude, de Anthropic). Se usan para responderte y el servidor de RUMBO no los guarda."
+      >
+        <div className="vstack" style={{ gap: 14 }}>
+          <ul className="coach-consent">
+            {CATEGORIES.map((c) => (
+              <li key={c.id}>
+                <ShieldCheck aria-hidden="true" />
+                <div>
+                  <p className="coach-consent__title">{c.title}</p>
+                  <p className="coach-consent__text">{c.detail}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="coach-consent__never">{NEVER_SENT}</p>
+          <Button
+            block
+            icon={<Sparkles />}
+            onClick={async () => {
+              await giveCoachConsent();
+              setConsentOpen(false);
+              toast('¡Chat activado! Ya puedes contestarle a Rumbi.', { tone: 'success' });
+              window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 120);
+            }}
+          >
+            Aceptar y activar el chat
+          </Button>
+          <Button block variant="ghost" onClick={() => setConsentOpen(false)}>
+            Ahora no
+          </Button>
+          <p className="t-small" style={{ margin: 0, color: 'var(--text-3)', textAlign: 'center' }}>
+            Puedes retirar el permiso cuando quieras desde el menú del coach (···).
+          </p>
+        </div>
+      </Sheet>
 
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Coach Rumbi" description="Tu coach de entrenamiento. Propone; tú decides qué se guarda.">
         <div className="vstack" style={{ gap: 10 }}>

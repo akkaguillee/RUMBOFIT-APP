@@ -15,6 +15,8 @@ const LABELS: Record<string, { title: string; text: string }> = {
   'water-pm': { title: 'Agua · tarde', text: 'Un último empujón al objetivo.' },
   weigh: { title: 'Pesaje', text: 'Mismo día y hora, para una tendencia fiable.' },
   rumbi: { title: 'Mensaje de Rumbi', text: 'Una frase para arrancar con ganas.' },
+  'coach-am': { title: 'Rumbi te escribe · mañana', text: 'Te pregunta qué tal has dormido; tocas y le contestas en el chat.' },
+  'coach-pm': { title: 'Rumbi te escribe · tarde', text: 'Te pregunta por tu entreno o tu día; tocas y le contestas en el chat.' },
   review: { title: 'Revisión semanal', text: 'Cómo ha ido la semana, en un minuto.' },
 };
 

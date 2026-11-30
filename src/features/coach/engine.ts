@@ -4,15 +4,17 @@ import { addCoachMessage, coachMessages, loadIntake, saveIntake, updateCoachMess
 import { applyPlanChangesToDb, applyProposal, readPlanFile, type ApplyOptions } from '@/db/repos/plan';
 import { mutateExercises } from '@/db/repos/training';
 import { makeResolver } from '@/db/sync';
+import { askText, type AskKey } from '@/domain/coach/asks';
 import { applySessionChanges } from '@/domain/coach/changes';
 import { localAdapt, localDebrief } from '@/domain/coach/local';
 import { buildPayload, type CoachRequest, type PayloadInput } from '@/domain/coach/payload';
 import type { AdaptReason, CoachMessage, PlanChange, SessionChange } from '@/domain/coach/types';
-import { todayKey, WEEKDAY_SHORT } from '@/domain/dates';
+import { toDateKey, todayKey, WEEKDAY_SHORT } from '@/domain/dates';
 import { ALL_KIT, kitLabel } from '@/domain/plan/equipment';
 import { buildPlan } from '@/domain/plan/generator';
 import { EXPERIENCE_LABEL, GOAL_LABEL, PLACE_OPTIONS, type PlanIntake } from '@/domain/plan/intake';
 import type { PlanProposal } from '@/domain/plan/proposal';
+import { normalizeSchedule, planForDate, SCHEDULE_KEY } from '@/domain/plan/schedule';
 import { parsePlanText } from '@/domain/plan/textImport';
 import { muscleLabel } from '@/domain/training/catalog';
 import { uid } from '@/domain/training/stats';
@@ -183,6 +185,26 @@ export async function refinePlan(proposal: PlanProposal, text: string): Promise<
   } catch (e) {
     if (!isAbort(e)) await errorLine(e);
   }
+}
+
+/**
+ * «Rumbi te escribe»: the question from the notification joins the chat as
+ * Rumbi's line (once: tapping the same notice again adds nothing), so the
+ * answer goes in the conversation and the coach reads it in context.
+ */
+export async function rumbiAsks(key: AskKey): Promise<void> {
+  const today = todayKey();
+  const [plan, schedule, templates, workouts, last] = await Promise.all([
+    db.plan.toArray(),
+    db.settings.get(SCHEDULE_KEY),
+    db.templates.toArray(),
+    db.workouts.where('status').equals('completed').toArray(),
+    db.coach.orderBy('at').last(),
+  ]);
+  const day = planForDate(today, plan, normalizeSchedule(schedule?.value), templates, workouts);
+  const text = askText(key, day && !day.rest ? day.label : undefined);
+  if (last && last.role === 'coach' && last.text === text && toDateKey(new Date(last.at)) === today) return;
+  await coachSays({ kind: 'text', text });
 }
 
 export async function sendChat(text: string): Promise<void> {

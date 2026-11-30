@@ -67,7 +67,7 @@ test('avisos de Rumbi: turn on, choose hours, send a test and get real notificat
   const first = calls.find((c) => c.op === 'subscribe')!;
   expect(Object.keys(first.body!).sort()).toEqual(['reminders', 'subscription', 'tz']);
   const reminders = first.body!.reminders as { id: string; kind: string; time: string; days: number[] }[];
-  expect(reminders.map((r) => r.id)).toEqual(['train', 'water-am', 'rumbi', 'review']);
+  expect(reminders.map((r) => r.id)).toEqual(['train', 'water-am', 'rumbi', 'coach-pm', 'review']);
   expect(reminders.find((r) => r.id === 'train')).toEqual({ id: 'train', kind: 'train', time: '18:00', days: [0, 2, 4] });
   expect(JSON.stringify(first.body)).not.toMatch(/Guille|85|78/);
 

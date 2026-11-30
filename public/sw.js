@@ -71,10 +71,36 @@ const MOTIVATION = [
   'Un paso pequeño hoy vale más que uno enorme que no llega.',
 ];
 
+/* Rumbi's check-in questions («Rumbi te escribe»). Same texts as
+   src/domain/coach/asks.ts (a test keeps them equal); only the key goes in
+   the link, and the app puts the question in the chat. */
+/* ASKS:start */
+const ASKS = {
+  "sleep": "¡Buenos días! ¿Qué tal has dormido? Cuéntame y vemos cómo enfocar el día.",
+  "trained": "¡Entreno hecho! ¿Cómo te has sentido? ¿Algo que te haya costado más de la cuenta?",
+  "pending": "Hoy toca {label}. ¿Te animas o lo movemos a otro día?",
+  "rest": "Hoy es día de descanso. ¿Qué tal el cuerpo? ¿Alguna molestia o agujetas?",
+  "day": "¿Cómo va el día? Si te apetece, hablamos de cómo seguir esta semana."
+};
+/* ASKS:end */
+
 const TRAIN = ['¿Vamos a por ella? Yo ya estoy calentando.', 'Tu sesión te espera. ¡A darlo todo, con buena técnica!', 'Un rato para ti. ¿Empezamos?'];
 
 const fmtWater = (ml, imperial) =>
   imperial ? `${Math.round(ml / 29.5735)} oz` : ml >= 1000 ? `${(Math.round(ml / 100) / 10).toString().replace('.', ',')} L` : `${Math.round(ml)} ml`;
+
+/** Today in the app's data: trained already? rest day? which session? */
+async function todayPlan(db, today, weekday) {
+  if (!db) return { done: false };
+  const done = ((await byDate(db, 'workouts', today)) || []).some((w) => w.status === 'completed');
+  const schedule = await get(db, 'settings', 'planSchedule');
+  const plan = (schedule && schedule.value) || {};
+  // A session moved to or from today wins over the plan.
+  const moved = plan.overrides && plan.overrides[today];
+  if (!moved && plan.mode === 'rotation') return { done, rotation: true };
+  const day = moved || (await get(db, 'plan', weekday));
+  return { done, rest: !!(day && day.rest), label: day && !day.rest ? day.label : undefined };
+}
 
 async function compose(kind) {
   const db = await openDb();
@@ -82,17 +108,19 @@ async function compose(kind) {
   const weekday = (new Date().getDay() + 6) % 7;
   try {
     if (kind === 'train') {
-      const done = db ? ((await byDate(db, 'workouts', today)) || []).some((w) => w.status === 'completed') : false;
-      if (done) return { title: '¡Entreno de hoy, hecho!', body: 'Qué máquina. Descansa bien y mañana, más.', url: '/' };
-      const schedule = db ? await get(db, 'settings', 'planSchedule') : undefined;
-      const plan = (schedule && schedule.value) || {};
-      // A session moved to or from today wins over the plan.
-      const moved = plan.overrides && plan.overrides[today];
-      if (!moved && plan.mode === 'rotation') return { title: 'Te toca entrenar', body: 'Toca la siguiente rutina de tu rotación. ' + pick(TRAIN), url: '/entreno' };
-      const day = moved || (db ? await get(db, 'plan', weekday) : undefined);
-      if (day && day.rest) return { title: 'Hoy toca descansar', body: 'Descansar también es progresar. ¡Recupera bien!', url: '/' };
-      if (day && day.label) return { title: `Hoy toca ${day.label}`, body: pick(TRAIN), url: '/entreno' };
+      const t = await todayPlan(db, today, weekday);
+      if (t.done) return { title: '¡Entreno de hoy, hecho!', body: 'Qué máquina. Descansa bien y mañana, más.', url: '/' };
+      if (t.rotation) return { title: 'Te toca entrenar', body: 'Toca la siguiente rutina de tu rotación. ' + pick(TRAIN), url: '/entreno' };
+      if (t.rest) return { title: 'Hoy toca descansar', body: 'Descansar también es progresar. ¡Recupera bien!', url: '/' };
+      if (t.label) return { title: `Hoy toca ${t.label}`, body: pick(TRAIN), url: '/entreno' };
       return { title: '¿Movemos el cuerpo hoy?', body: 'Aunque sean 20 minutos, cuentan. Te espero en Entreno.', url: '/entreno' };
+    }
+    if (kind === 'coach') {
+      // Rumbi asks something that fits the moment; tapping opens the chat with the question in it.
+      const t = await todayPlan(db, today, weekday);
+      const key = new Date().getHours() < 12 ? 'sleep' : t.done ? 'trained' : t.rest ? 'rest' : t.label || t.rotation ? 'pending' : 'day';
+      const body = ASKS[key].replace('{label}', (t.label && String(t.label).trim()) || 'entrenar');
+      return { title: 'Rumbi te escribe', body, url: '/entreno/coach?rumbi=' + key };
     }
     if (kind === 'water') {
       const profile = db ? await get(db, 'profile', 'me') : undefined;
