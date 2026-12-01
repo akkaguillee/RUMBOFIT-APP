@@ -15,6 +15,10 @@ export interface MascotHandle {
   cancelPress: () => void;
   tap: () => TapReaction | undefined;
   lookAt: (nx: number, ny: number) => void;
+  /** Lets go of the gaze (back to the pointer or the clip's own glances). */
+  lookAway: () => void;
+  /** A gesture over whatever plays. */
+  poke: (gesture: 'bounce' | 'nod' | 'spin') => void;
 }
 
 interface Props {
@@ -66,6 +70,8 @@ export function Mascot({ expression, size = 72, className, interactive = false, 
       tap,
       // Ours is y down, the engine's is y up.
       lookAt: (nx, ny) => setGaze([Math.max(-1, Math.min(1, nx)), Math.max(-1, Math.min(1, -ny))]),
+      lookAway: () => setGaze(null),
+      poke: (gesture) => avatar.current?.poke(gesture),
     }),
     [],
   );

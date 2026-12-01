@@ -13,14 +13,18 @@ import { cheer, subscribeCheer } from '@/ui/cheer';
 import { toast, toastError } from '@/ui/toast';
 import { LiquidLayer } from '@/ui/liquid/LiquidLayer';
 import { isLateHour, type MascotExpression } from '../mascot/expression';
+import { moodFor } from '../mascot/life';
 import { Mascot, type MascotHandle } from '../mascot/Mascot';
 import { StepsSheet } from '../shared/sheets/StepsSheet';
+import { useStreak } from '../streak/useStreak';
 import { WaterSheet } from '../shared/sheets/WaterSheet';
 import { WeightSheet } from '../shared/sheets/WeightSheet';
 import { unitsApi } from '../shared/units';
 import { dockPoint, rubberBand, settle, type DockArea } from './geometry';
 import { setRumbiPrefs, useRumbiPrefs } from './prefs';
+import { LifeProps } from './LifeProps';
 import { RumbiPanel, type QuickLog } from './RumbiPanel';
+import { useRumbiLife } from './useRumbiLife';
 import './assistant.css';
 
 /** The disc, and Rumbi inside it with room all round (its feet and headband never reach the rim). */
@@ -334,7 +338,23 @@ function RumbiDock({ hidden, onOpen, onChat }: DockProps) {
   useEffect(() => {
     if (away) drag.current = null;
   }, [away]);
-  const face: MascotExpression = beat ?? (dragging ? 'surprised' : isLateHour(new Date().getHours()) ? 'sleepy' : 'happy');
+  // His own life while nobody uses him (useRumbiLife): his mood follows today's streak.
+  const streak = useStreak();
+  const hour = new Date().getHours();
+  const mood = moodFor(streak?.todayActive ?? false, hour);
+  const life = useRumbiLife({
+    enabled: !away && !dragging && !reduce,
+    mood,
+    todayActive: streak?.todayActive,
+    mascot,
+    slow: document.documentElement.classList.contains('lite'),
+    onShow: (ms) => {
+      setTucked(false);
+      scheduleTuck(ms);
+    },
+  });
+  const resting: MascotExpression = mood === 'late' || isLateHour(hour) ? 'sleepy' : mood === 'charged' ? 'happy' : 'neutral';
+  const face: MascotExpression = beat ?? (dragging ? 'surprised' : resting);
 
   return (
     <AnimatePresence>
@@ -375,7 +395,15 @@ function RumbiDock({ hidden, onOpen, onChat }: DockProps) {
           <span className="rumbi-fab__disc" aria-hidden="true">
             <LiquidLayer preset="bubble" />
           </span>
-          <Mascot handle={mascot} expression={face} size={MASCOT_SIZE} paused={tucked && !dragging && !beat} className="rumbi-fab__mascot" />
+          <Mascot
+            handle={mascot}
+            expression={face}
+            state={!beat && !dragging ? (life.state ?? undefined) : undefined}
+            size={MASCOT_SIZE}
+            paused={tucked && !dragging && !beat && !life.moment}
+            className="rumbi-fab__mascot"
+          />
+          <LifeProps moment={life.moment} dir={prefs.side === 'right' ? -1 : 1} mascot={mascot} />
           <span id="rumbi-fab-hint" className="sr-only">
             Arrástralo o usa las flechas para moverlo.{onChat ? ' Mantenlo pulsado para hablar con tu coach.' : ''}
           </span>

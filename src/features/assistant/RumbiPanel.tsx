@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { sectionOf } from '@/app/nav';
 import { useAchievements, useModules } from '@/db/hooks';
@@ -27,7 +27,7 @@ import { cx } from '@/ui/cx';
 import { ease } from '@/ui/motion';
 import { Sheet } from '@/ui/Sheet';
 import { useToday } from '@/ui/useToday';
-import { Mascot } from '../mascot/Mascot';
+import { Mascot, type MascotHandle } from '../mascot/Mascot';
 import { TOPIC_META } from '../tips/topics';
 import { useDailyTips } from '../tips/useDailyTips';
 import { rumbiFace, rumbiLines, type RumbiMoment } from './messages';
@@ -118,6 +118,14 @@ function PanelBody({ profile, onClose, onLog, onQuickWater, onTrain, onHide }: O
   const ach = useAchievements();
   const daily = useDailyTips();
   const [lineIndex, setLineIndex] = useState(0);
+  // Opening his panel makes his day: a couple of happy jumps before he settles.
+  const hero = useRef<MascotHandle>(null);
+  const [hello, setHello] = useState(true);
+  useEffect(() => {
+    const hops = [180, 620].map((ms) => window.setTimeout(() => hero.current?.poke('bounce'), ms));
+    const done = window.setTimeout(() => setHello(false), 1500);
+    return () => [...hops, done].forEach((t) => window.clearTimeout(t));
+  }, []);
   const modules = useModules();
   const families = FAMILIES.filter((f) => (f.id === 'habitos' ? modules.habits : f.id === 'entreno' ? modules.training : f.id === 'progreso' ? modules.body : true));
   const quickCount = (modules.body ? 1 : 0) + (modules.habits ? 2 : 0) + (modules.training ? 1 : 0);
@@ -166,6 +174,8 @@ function PanelBody({ profile, onClose, onLog, onQuickWater, onTrain, onHide }: O
         <Mascot
           className="rumbi-hero__mascot"
           expression={face}
+          state={hello ? 'excited' : undefined}
+          handle={hero}
           size={88}
           interactive
           label="Rumbi. Tócalo para otro mensaje"

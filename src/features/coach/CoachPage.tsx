@@ -29,7 +29,7 @@ import { cx } from '@/ui/cx';
 import { Loader } from '@/ui/Loader';
 import { Sheet } from '@/ui/Sheet';
 import { toast } from '@/ui/toast';
-import { Mascot } from '../mascot/Mascot';
+import { Mascot, type MascotHandle } from '../mascot/Mascot';
 import { ChangesCard, DebriefCard } from './Cards';
 import { debriefWorkout, lastWorkoutId, refinePlan, reviewPlan, rumbiAsks, sendChat, useAiAvailable, useCoachBusy } from './engine';
 import { ImportSheet, StartersSheet } from './ImportSheets';
@@ -102,6 +102,25 @@ export default function CoachPage() {
     })();
   }, [params, setParams, ai, consent]);
 
+  // Rumbi in the header: all ears while you type, over the moon every time he answers.
+  const head = useRef<MascotHandle>(null);
+  const lastLine = messages?.[messages.length - 1];
+  const coachLine = lastLine?.role === 'coach' ? lastLine.id : undefined;
+  const [cheered, setCheered] = useState<number | null | undefined>(null); // null: not looked yet
+  const [excited, setExcited] = useState(false);
+  if (messages !== undefined && coachLine !== cheered) {
+    // The conversation as it was when the screen opened gets no fanfare; new answers do.
+    if (cheered !== null && coachLine !== undefined) setExcited(true);
+    setCheered(coachLine);
+  }
+  useEffect(() => {
+    if (!excited) return;
+    const hops = [0, 420].map((ms) => window.setTimeout(() => head.current?.poke('bounce'), ms));
+    const done = window.setTimeout(() => setExcited(false), 1700);
+    return () => [...hops, done].forEach((t) => window.clearTimeout(t));
+  }, [excited]);
+  const typing = aiReady && text.trim().length > 0;
+
   if (messages === undefined || templates === undefined || consent === undefined) return <Loader />;
 
   const run = async (id: string) => {
@@ -147,7 +166,7 @@ export default function CoachPage() {
           <ArrowLeft />
         </IconButton>
         <div className="coach-head__who">
-          <Mascot expression={busy ? 'thinking' : 'happy'} size={40} />
+          <Mascot expression={busy ? 'thinking' : 'happy'} state={busy ? undefined : excited ? 'excited' : typing ? 'listening' : undefined} handle={head} size={40} />
           <div>
             <h1 className="coach-head__name">Coach Rumbi</h1>
             <p className="coach-head__state">
