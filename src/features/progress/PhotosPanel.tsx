@@ -1,8 +1,10 @@
-import { Camera, Columns2, ImagePlus, Lock, Trash2 } from 'lucide-react';
+import { Camera, Columns2, ImagePlus, Lock, ScanLine, Trash2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
-import { usePhotos } from '@/db/hooks';
+import { usePhotos, useProfile } from '@/db/hooks';
 import { addPhoto, deletePhoto } from '@/db/repos/photos';
 import { diffDays, formatDate, todayKey } from '@/domain/dates';
+import { PHOTO_POSES, POSE_LABEL, type PhotoPose } from '@/domain/photos';
+import { figureFor } from '@/domain/training/anatomy';
 import type { ProgressPhoto } from '@/domain/types';
 import { Button } from '@/ui/Button';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
@@ -12,14 +14,11 @@ import { Segmented } from '@/ui/Segmented';
 import { Sheet } from '@/ui/Sheet';
 import { toast, toastError } from '@/ui/toast';
 import { progressPhotoFromFile } from '../profile/photo';
+import { PhotoCamera } from './PhotoCamera';
 
-type Pose = ProgressPhoto['pose'];
-const POSES: { value: Pose; label: string }[] = [
-  { value: 'front', label: 'Frente' },
-  { value: 'side', label: 'Perfil' },
-  { value: 'back', label: 'Espalda' },
-];
-const poseLabel = (p: Pose) => POSES.find((x) => x.value === p)!.label;
+type Pose = PhotoPose;
+const POSES: { value: Pose; label: string }[] = PHOTO_POSES.map((value) => ({ value, label: POSE_LABEL[value] }));
+const poseLabel = (p: Pose) => POSE_LABEL[p];
 
 /**
  * Progresos › Fotos: progress photos by date and pose, and a before/after
@@ -28,6 +27,8 @@ const poseLabel = (p: Pose) => POSES.find((x) => x.value === p)!.label;
  */
 export function PhotosPanel() {
   const photos = usePhotos();
+  const profile = useProfile();
+  const [camera, setCamera] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [pose, setPose] = useState<Pose>('front');
   const [date, setDate] = useState(todayKey());
@@ -51,17 +52,24 @@ export function PhotosPanel() {
     <div className="vstack">
       <GlassCard aria-labelledby="ph-add">
         <h2 id="ph-add" className="card__title">
-          <Camera aria-hidden="true" /> Añadir una foto
+          <Camera aria-hidden="true" /> Hacer tus fotos
         </h2>
+        <p className="t-small" style={{ marginTop: 0 }}>
+          Las 4 posturas (frente, lado, espalda y otro lado) con una silueta para colocarte siempre igual. Con temporizador si te las haces tú.
+        </p>
+        <Button icon={<ScanLine />} block onClick={() => setCamera(true)}>
+          Hacer las fotos con la cámara
+        </Button>
         <p className="photo-privacy">
           <Lock aria-hidden="true" />
           Se guardan solo en este dispositivo: no se sincronizan con tu cuenta ni se envían a ningún sitio. Solo salen en las copias de seguridad que tú exportes.
         </p>
+        <p className="t-eyebrow photo-or">O sube una foto de la galería</p>
         <div className="photo-add">
           <Segmented label="Postura" options={POSES} value={pose} onChange={setPose} block />
           <TextField label="Fecha" type="date" value={date} max={todayKey()} onChange={(e) => setDate(e.target.value)} />
-          <Button icon={<ImagePlus />} loading={busy} onClick={() => fileRef.current?.click()}>
-            Elegir o hacer foto
+          <Button variant="secondary" icon={<ImagePlus />} loading={busy} onClick={() => fileRef.current?.click()}>
+            Subir de la galería
           </Button>
         </div>
         <p className="t-small t-muted">Para comparar bien: misma luz, misma distancia y la misma ropa.</p>
@@ -181,6 +189,7 @@ export function PhotosPanel() {
       >
         {viewing && <img src={viewing.image} alt={`${poseLabel(viewing.pose)} del ${formatDate.long(viewing.date)}`} className="photo-full" />}
       </Sheet>
+      <PhotoCamera open={camera} onClose={() => setCamera(false)} figure={figureFor(profile)} />
       <ConfirmDialog
         open={removing !== null}
         onClose={() => setRemoving(null)}

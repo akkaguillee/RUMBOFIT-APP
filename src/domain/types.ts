@@ -431,7 +431,8 @@ export interface MeasurementEntry {
 export interface ProgressPhoto {
   id?: number;
   date: DateKey;
-  pose: 'front' | 'side' | 'back';
+  /** `side` is the first side taken (the left one), `side-right` the other. */
+  pose: 'front' | 'side' | 'back' | 'side-right';
   /** JPEG data URL, reduced on the device. */
   image: string;
   note?: string;

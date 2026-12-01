@@ -31,13 +31,13 @@ function framesReady(video: HTMLVideoElement): Promise<void> {
 }
 
 /**
- * The rear camera as a live preview. It only runs while `active` is true and
+ * A camera as a live preview (the rear one unless `facing` asks for the front one). It only runs while `active` is true and
  * always releases the camera when it stops (the system indicator turns off).
  * Nothing is recorded: frames are only read when the user takes a photo or
  * while a barcode is being looked for. When the browser allows it, the camera
  * light can be switched on as a flash.
  */
-export function useCamera(active: boolean) {
+export function useCamera(active: boolean, facing: 'environment' | 'user' = 'environment') {
   const videoRef = useRef<HTMLVideoElement>(null);
   const trackRef = useRef<MediaStreamTrack | null>(null);
   const [status, setStatus] = useState<CameraStatus>('idle');
@@ -61,7 +61,7 @@ export function useCamera(active: boolean) {
       try {
         const s = await media.getUserMedia({
           audio: false,
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
         });
         if (cancelled) {
           s.getTracks().forEach((t) => t.stop());
@@ -102,7 +102,7 @@ export function useCamera(active: boolean) {
       trackRef.current = null;
       if (video) video.srcObject = null;
     };
-  }, [active, attempt]);
+  }, [active, attempt, facing]);
 
   /** Starts a paused preview from a tap (which counts as a user gesture). */
   const resume = async () => {

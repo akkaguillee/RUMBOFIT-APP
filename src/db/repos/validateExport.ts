@@ -145,7 +145,7 @@ const ROW_CHECKS: Record<TableName, (r: Row) => boolean> = {
     optStr(r.note) &&
     num(r.createdAt) &&
     num(r.updatedAt),
-  photos: (r) => autoId(r.id) && isDate(r.date) && (r.pose === 'front' || r.pose === 'side' || r.pose === 'back') && isProfilePhoto(r.image) && optStr(r.note) && num(r.createdAt),
+  photos: (r) => autoId(r.id) && isDate(r.date) && (r.pose === 'front' || r.pose === 'side' || r.pose === 'back' || r.pose === 'side-right') && isProfilePhoto(r.image) && optStr(r.note) && num(r.createdAt),
   checkins: (r) => autoId(r.id) && isCheckin(r),
 };
 
