@@ -249,7 +249,6 @@ function CameraFlow({ onClose, figure }: { onClose: () => void; figure: BodyFigu
                 {/* The side outlines face the way the body will in the preview (which mirrors the front camera). */}
                 <g transform={sil.mirror !== mirrored ? `translate(${SIL_BOX.w} 0) scale(-1 1)` : undefined}>
                   <path className="pcam__sil" d={sil.d} />
-                  {sil.inner && <path className="pcam__sil-inner" d={sil.inner} />}
                 </g>
               </svg>
               <span className="pcam__tag pcam__tag--head">Cabeza aquí</span>

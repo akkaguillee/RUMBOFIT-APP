@@ -1199,22 +1199,14 @@
 }
 
 .pcam__sil {
-  fill: rgba(255, 255, 255, 0.07);
-  stroke: rgba(255, 255, 255, 0.92);
-  stroke-width: 2;
-  stroke-dasharray: 7 6;
+  /* A thin, see-through line, as in the drawings: the person behind shows
+     through clearly, and a faint dark edge keeps it readable on light walls. */
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.6);
+  stroke-width: 1.6;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6));
-}
-
-.pcam__sil-inner {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.55);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 5;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.35));
 }
 
 .pcam__axis {
