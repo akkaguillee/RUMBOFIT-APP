@@ -1,10 +1,8 @@
-import fontkit from '@pdf-lib/fontkit';
-import { PDFDocument } from 'pdf-lib';
 import { daysText, type PrintablePlan, type PrintExercise, type PrintRoutine } from '@/domain/plan/printable';
-import { BAND, Canvas, capital, clean, CW, fit, FOOT, H, M, mixHex, paletteOf, W, widthOf, wrap } from './kit';
+import { Canvas, capital, coverBand, CW, fit, FOOT, footers, H, M, runningHeader, startDoc, W, wrap, type PdfAssets } from './kit';
 import { PDF_THEMES, type PdfTheme } from './themes';
 
-export { PDF_THEMES, type PdfTheme };
+export { PDF_THEMES, type PdfAssets, type PdfTheme };
 
 /**
  * Draws a plan as an A4 PDF in RUMBO's identity: the header in the app's accent with the
@@ -13,19 +11,6 @@ export { PDF_THEMES, type PdfTheme };
  * Everything is drawn on the device; nothing is sent anywhere.
  */
 
-export interface PdfAssets {
-  regular: ArrayBuffer | Uint8Array;
-  semibold: ArrayBuffer | Uint8Array;
-  extrabold: ArrayBuffer | Uint8Array;
-  italic: ArrayBuffer | Uint8Array;
-  /** Krophed, the wordmark face (capitals only). */
-  display: ArrayBuffer | Uint8Array;
-  /** 212 Baby Girl, Rumbi's handwriting. */
-  hand: ArrayBuffer | Uint8Array;
-  /** Rumbi in the plan's accent: the playful one for the cover, the calm one for the sign-off. */
-  rumbiCover: ArrayBuffer | Uint8Array;
-  rumbiFront: ArrayBuffer | Uint8Array;
-}
 
 export interface PdfOptions {
   /** A box per set to tick off at the gym. */
@@ -152,86 +137,24 @@ function routineHeader(c: Canvas, r: PrintRoutine, top: number, single: boolean)
 
 export async function renderPlanPdf(plan: PrintablePlan, assets: PdfAssets, opts: PdfOptions = {}): Promise<{ bytes: Uint8Array; pages: number }> {
   const ticks = opts.ticks ?? true;
-  const doc = await PDFDocument.create();
-  doc.registerFontkit(fontkit);
-  const [regular, semibold, extrabold, italic, display, hand] = await Promise.all([
-    doc.embedFont(assets.regular, { subset: true }),
-    doc.embedFont(assets.semibold, { subset: true }),
-    doc.embedFont(assets.extrabold, { subset: true }),
-    doc.embedFont(assets.italic, { subset: true }),
-    doc.embedFont(assets.display, { subset: true }),
-    doc.embedFont(assets.hand, { subset: true }),
-  ]);
-  const [cover, front] = await Promise.all([doc.embedPng(assets.rumbiCover), doc.embedPng(assets.rumbiFront)]);
   const theme = opts.theme ?? PDF_THEMES.violeta;
-  const c = new Canvas(doc, { regular, semibold, extrabold, italic, display, hand }, paletteOf(theme));
+  const { c, cover, front } = await startDoc(assets, theme, { title: plan.title, author: plan.owner, subject: plan.kind === 'plan' ? 'Plan de entrenamiento' : 'Rutina' });
+  const { regular, semibold, extrabold, italic, hand } = c.f;
   const col = columns(ticks);
 
-  doc.setTitle(plan.title);
-  doc.setAuthor(plan.owner || 'RUMBO');
-  doc.setSubject(plan.kind === 'plan' ? 'Plan de entrenamiento' : 'Rutina');
-  doc.setCreator('RUMBO');
-  doc.setProducer('RUMBO');
-  doc.setLanguage('es-ES');
-
   // ── First page: the header band
-  c.add();
-  for (let i = 0; i < 160; i++) c.rect((W / 160) * i, 0, W / 160 + 0.6, BAND, mixHex(theme.bandTo, theme.bandFrom, i / 159));
-  c.circle(W - 70, 36, 118, c.k.bandText, 0.1);
-  c.circle(W * 0.46, -36, 84, c.k.bandText, 0.07);
-  c.logo(M, 34, 20, c.k.white);
-  c.text(plan.date, W - M, 48, regular, 8.5, c.k.bandText, { align: 'right' });
-
-  c.label(plan.kicker, M, 92, c.k.bandText);
-  const titleW = 284;
-  let size = 28;
-  let title = wrap(extrabold, plan.title, size, titleW);
-  while (title.length > 2 && size > 19) {
-    size -= 1;
-    title = wrap(extrabold, plan.title, size, titleW);
-  }
-  title = title.slice(0, 3);
-  let y = 92 + 12 + size;
-  for (const ln of title) {
-    c.text(ln, M, y, extrabold, size, c.k.white);
-    y += size * 1.1;
-  }
-  if (plan.owner) c.text(`Para ${plan.owner}`, M, y + 1, semibold, 9.5, c.k.bandText);
-
-  // Facts as chips along the bottom of the band.
-  let fx = M;
-  const fy = BAND - 38;
-  for (const f of plan.facts) {
-    const w = widthOf(semibold, clean(semibold, f), 8) + 20;
-    if (fx + w > M + 372) break;
-    c.round(fx, fy, w, 20, 10, c.k.white, undefined, { opacity: 0.16 });
-    c.text(f, fx + 10, fy + 13.4, semibold, 8, c.k.white);
-    fx += w + 6;
-  }
-
-  // Rumbi with a handwritten note.
-  const rumbiW = 124;
-  const rumbiX = W - M - rumbiW + 6;
-  const rumbiH = (rumbiW * cover.height) / cover.width;
-  c.image(cover, rumbiX, BAND - 16 - rumbiH, rumbiW);
-  const bubble = plan.kind === 'plan' ? ['¡Vamos', 'a por ello!'] : ['¡Esta la', 'bordamos!'];
-  const bw = Math.max(...bubble.map((b) => widthOf(hand, b, 15))) + 22;
-  const bx = rumbiX - bw - 12;
-  const by = BAND - 16 - rumbiH - 6;
-  c.round(bx, by, bw, 44, 14, c.k.white);
-  c.page.drawSvgPath('M 0 0 L 14 6 L 0 13 Z', { x: bx + bw - 2, y: H - (by + 16), color: c.k.white });
-  c.text(bubble[0]!, bx + bw / 2, by + 19, hand, 15, c.k.title, { align: 'center' });
-  c.text(bubble[1]!, bx + bw / 2, by + 35, hand, 15, c.k.title, { align: 'center' });
-
-  y = BAND + 26;
+  let y = coverBand(c, theme, cover, {
+    date: plan.date,
+    kicker: plan.kicker,
+    title: plan.title,
+    owner: plan.owner,
+    facts: plan.facts,
+    bubble: plan.kind === 'plan' ? ['¡Vamos', 'a por ello!'] : ['¡Esta la', 'bordamos!'],
+  });
   const bottom = H - FOOT;
 
   const newPage = () => {
-    c.add();
-    c.logo(M, 28, 12, c.k.text);
-    c.text(fit(semibold, plan.title, 8.5, 300), W - M, 37, semibold, 8.5, c.k.muted, { align: 'right' });
-    c.line(M, 50, W - M, 50, c.k.rule, 0.8);
-    y = 68;
+    y = runningHeader(c, plan.title);
   };
   const room = (h: number) => {
     if (y + h > bottom) newPage();
@@ -396,14 +319,7 @@ export async function renderPlanPdf(plan: PrintablePlan, assets: PdfAssets, opts
   tipLines.forEach((ln, i) => c.text(ln, M + 4, rules[i + 1]! - 6, hand, 14, c.k.ink2));
   c.text(plan.motto, W / 2, rules[rules.length - 1]! - 6, hand, 19, c.k.title, { align: 'center' });
 
-  // Footer on every page
-  c.pages.forEach((p, i) => {
-    c.page = p;
-    c.line(M, H - 34, W - M, H - 34, c.k.rule, 0.6);
-    c.logo(M, H - 26.5, 8, c.k.faint, false);
-    c.text(fit(regular, `RUMBO  ·  ${plan.title}`, 7.5, 360), M + 16, H - 20, regular, 7.5, c.k.faint);
-    c.text(`Página ${i + 1} de ${c.pages.length}`, W - M, H - 20, regular, 7.5, c.k.faint, { align: 'right' });
-  });
+  footers(c, plan.title);
 
-  return { bytes: await doc.save(), pages: c.pages.length };
+  return { bytes: await c.save(), pages: c.pages.length };
 }

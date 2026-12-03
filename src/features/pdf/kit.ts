@@ -1,3 +1,4 @@
+import fontkit from '@pdf-lib/fontkit';
 import {
   PDFDocument,
   PDFOperator,
@@ -144,6 +145,10 @@ export class Canvas {
     this.pages.push(this.page);
   }
 
+  save() {
+    return this.doc.save();
+  }
+
   /** Text with its baseline at `y` from the top of the page. */
   text(t: string, x: number, y: number, font: PDFFont, size: number, color: Color, opts: { spacing?: number; align?: 'left' | 'right' | 'center'; opacity?: number } = {}) {
     const s = clean(font, t);
@@ -252,3 +257,144 @@ export class Canvas {
 }
 
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// ── Document, cover band, running header and footer ─────────────────────
+
+export interface PdfAssets {
+  regular: ArrayBuffer | Uint8Array;
+  semibold: ArrayBuffer | Uint8Array;
+  extrabold: ArrayBuffer | Uint8Array;
+  italic: ArrayBuffer | Uint8Array;
+  /** Krophed, the wordmark face (capitals only). */
+  display: ArrayBuffer | Uint8Array;
+  /** 212 Baby Girl, Rumbi's handwriting. */
+  hand: ArrayBuffer | Uint8Array;
+  /** Rumbi in the accent: the playful one for the cover, the calm one for the sign-off. */
+  rumbiCover: ArrayBuffer | Uint8Array;
+  rumbiFront: ArrayBuffer | Uint8Array;
+}
+
+/** A new A4 document with the brand fonts and Rumbi embedded, ready to draw. */
+export async function startDoc(assets: PdfAssets, theme: PdfTheme, meta: { title: string; author?: string; subject: string }) {
+  const doc = await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  const [regular, semibold, extrabold, italic, display, hand] = await Promise.all([
+    doc.embedFont(assets.regular, { subset: true }),
+    doc.embedFont(assets.semibold, { subset: true }),
+    doc.embedFont(assets.extrabold, { subset: true }),
+    doc.embedFont(assets.italic, { subset: true }),
+    doc.embedFont(assets.display, { subset: true }),
+    doc.embedFont(assets.hand, { subset: true }),
+  ]);
+  const [cover, front] = await Promise.all([doc.embedPng(assets.rumbiCover), doc.embedPng(assets.rumbiFront)]);
+  doc.setTitle(meta.title);
+  doc.setAuthor(meta.author || 'RUMBO');
+  doc.setSubject(meta.subject);
+  doc.setCreator('RUMBO');
+  doc.setProducer('RUMBO');
+  doc.setLanguage('es-ES');
+  const c = new Canvas(doc, { regular, semibold, extrabold, italic, display, hand }, paletteOf(theme));
+  return { doc, c, cover, front };
+}
+
+/** A four-pointed sparkle centred on (cx, cy). */
+export function sparkle(c: Canvas, cx: number, cy: number, r: number, color: Color, opacity = 0.8) {
+  const k = r * 0.16;
+  const d = `M 0 ${-r} C ${k} ${-k} ${k} ${-k} ${r} 0 C ${k} ${k} ${k} ${k} 0 ${r} C ${-k} ${k} ${-k} ${k} ${-r} 0 C ${-k} ${-k} ${-k} ${-k} 0 ${-r} Z`;
+  c.page.drawSvgPath(d, { x: cx, y: H - cy, color, opacity });
+}
+
+/**
+ * The first page's header band: the accent gradient with its lights, the
+ * logo and date, a kicker, the title, facts as chips and Rumbi with a note
+ * in his handwriting. Returns where the page's content starts.
+ */
+export function coverBand(
+  c: Canvas,
+  theme: PdfTheme,
+  rumbi: PDFImage,
+  o: { date: string; kicker: string; title: string; owner?: string; facts: string[]; bubble: [string, string]; lights?: boolean },
+): number {
+  const { regular, semibold, extrabold, hand } = c.f;
+  c.add();
+  for (let i = 0; i < 160; i++) c.rect((W / 160) * i, 0, W / 160 + 0.6, BAND, mixHex(theme.bandTo, theme.bandFrom, i / 159));
+  c.circle(W - 70, 36, 118, c.k.bandText, 0.1);
+  c.circle(W * 0.46, -36, 84, c.k.bandText, 0.07);
+  if (o.lights) {
+    // Soft lights (kept inside the band) and a few sparkles around Rumbi.
+    c.clipRound(0, 0, W, BAND, 0);
+    c.glow(W - 118, BAND - 70, 92, c.k.white, 0.035);
+    c.glow(M + 40, BAND + 10, 120, c.k.bandText, 0.03);
+    c.unclip();
+    for (const [x, y, r, a] of [
+      [W - 196, 70, 6.5, 0.85],
+      [W - 52, 118, 4.5, 0.7],
+      [W - 228, 150, 3.5, 0.55],
+      [W * 0.52, 40, 3, 0.5],
+    ] as const)
+      sparkle(c, x, y, r, c.k.white, a);
+  }
+  c.logo(M, 34, 20, c.k.white);
+  c.text(o.date, W - M, 48, regular, 8.5, c.k.bandText, { align: 'right' });
+
+  c.label(o.kicker, M, 92, c.k.bandText);
+  const titleW = 284;
+  let size = 28;
+  let title = wrap(extrabold, o.title, size, titleW);
+  while (title.length > 2 && size > 19) {
+    size -= 1;
+    title = wrap(extrabold, o.title, size, titleW);
+  }
+  title = title.slice(0, 3);
+  let y = 92 + 12 + size;
+  for (const ln of title) {
+    c.text(ln, M, y, extrabold, size, c.k.white);
+    y += size * 1.1;
+  }
+  if (o.owner) c.text(`Para ${o.owner}`, M, y + 1, semibold, 9.5, c.k.bandText);
+
+  // Facts as chips along the bottom of the band.
+  let fx = M;
+  const fy = BAND - 38;
+  for (const f of o.facts) {
+    const w = widthOf(semibold, clean(semibold, f), 8) + 20;
+    if (fx + w > M + 372) break;
+    c.round(fx, fy, w, 20, 10, c.k.white, undefined, { opacity: 0.16 });
+    c.text(f, fx + 10, fy + 13.4, semibold, 8, c.k.white);
+    fx += w + 6;
+  }
+
+  // Rumbi with a handwritten note.
+  const rumbiW = 124;
+  const rumbiX = W - M - rumbiW + 6;
+  const rumbiH = (rumbiW * rumbi.height) / rumbi.width;
+  c.image(rumbi, rumbiX, BAND - 16 - rumbiH, rumbiW);
+  const bw = Math.max(...o.bubble.map((b) => widthOf(hand, clean(hand, b), 15))) + 22;
+  const bx = rumbiX - bw - 12;
+  const by = BAND - 16 - rumbiH - 6;
+  c.round(bx, by, bw, 44, 14, c.k.white);
+  c.page.drawSvgPath('M 0 0 L 14 6 L 0 13 Z', { x: bx + bw - 2, y: H - (by + 16), color: c.k.white });
+  c.text(o.bubble[0], bx + bw / 2, by + 19, hand, 15, c.k.title, { align: 'center' });
+  c.text(o.bubble[1], bx + bw / 2, by + 35, hand, 15, c.k.title, { align: 'center' });
+  return BAND + 26;
+}
+
+/** A following page: the small logo, the title and a rule. Returns where its content starts. */
+export function runningHeader(c: Canvas, title: string): number {
+  c.add();
+  c.logo(M, 28, 12, c.k.text);
+  c.text(fit(c.f.semibold, title, 8.5, 300), W - M, 37, c.f.semibold, 8.5, c.k.muted, { align: 'right' });
+  c.line(M, 50, W - M, 50, c.k.rule, 0.8);
+  return 68;
+}
+
+/** The footer on every page: the brand, the title and the page count. */
+export function footers(c: Canvas, title: string) {
+  c.pages.forEach((p, i) => {
+    c.page = p;
+    c.line(M, H - 34, W - M, H - 34, c.k.rule, 0.6);
+    c.logo(M, H - 26.5, 8, c.k.faint, false);
+    c.text(fit(c.f.regular, `RUMBO  ·  ${title}`, 7.5, 360), M + 16, H - 20, c.f.regular, 7.5, c.k.faint);
+    c.text(`Página ${i + 1} de ${c.pages.length}`, W - M, H - 20, c.f.regular, 7.5, c.k.faint, { align: 'right' });
+  });
+}

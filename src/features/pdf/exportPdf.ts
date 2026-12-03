@@ -5,7 +5,9 @@ import regular from '@/assets/fonts/pdf/inter-regular.woff?url';
 import semibold from '@/assets/fonts/pdf/inter-semibold.woff?url';
 import display from '@/assets/fonts/pdf/krophed.woff?url';
 import hand from '@/assets/fonts/pdf/baby-girl.woff?url';
+import { photosPdfName, type PrintablePhotos } from '@/domain/photos';
 import { pdfFileName, type PrintablePlan } from '@/domain/plan/printable';
+import type { PdfAssets } from './kit';
 
 /**
  * Makes the PDF on the device and hands it over: the system share sheet
@@ -27,25 +29,67 @@ export interface MadePdf {
   pages: number;
 }
 
+/** The fonts and Rumbi in the accent, fetched when a PDF is made. */
+async function loadAssets(accent: Accent): Promise<PdfAssets> {
+  const [r, s, x, i, d, h, cover, front] = await Promise.all([regular, semibold, extrabold, italic, display, hand, rumbi('cover', accent), rumbi('front', accent)].map(bytes));
+  return { regular: r!, semibold: s!, extrabold: x!, italic: i!, display: d!, hand: h!, rumbiCover: cover!, rumbiFront: front! };
+}
+
 export async function makePdf(plan: PrintablePlan, accent: Accent, opts: { ticks: boolean }): Promise<MadePdf> {
-  const [lib, ...data] = await Promise.all([
-    import('./planPdf'),
-    bytes(regular),
-    bytes(semibold),
-    bytes(extrabold),
-    bytes(italic),
-    bytes(display),
-    bytes(hand),
-    bytes(rumbi('cover', accent)),
-    bytes(rumbi('front', accent)),
-  ]);
-  const [r, s, x, i, d, h, cover, front] = data as ArrayBuffer[];
-  const out = await lib.renderPlanPdf(
-    plan,
-    { regular: r!, semibold: s!, extrabold: x!, italic: i!, display: d!, hand: h!, rumbiCover: cover!, rumbiFront: front! },
-    { ticks: opts.ticks, theme: lib.PDF_THEMES[accent] ?? lib.PDF_THEMES.violeta },
-  );
+  const [lib, assets] = await Promise.all([import('./planPdf'), loadAssets(accent)]);
+  const out = await lib.renderPlanPdf(plan, assets, { ticks: opts.ticks, theme: lib.PDF_THEMES[accent] ?? lib.PDF_THEMES.violeta });
   return { file: new File([out.bytes as BlobPart], pdfFileName(plan.title), { type: 'application/pdf' }), pages: out.pages };
+}
+
+// ── Progress photos ──────────────────────────────────────────────────────
+
+const fromDataUrl = (url: string) => Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+
+/** Light copies for the small photos, kept while the app is open (made again only for new photos). */
+const thumbs = new Map<string, Promise<Uint8Array>>();
+const THUMB_SIDE = 640;
+
+async function thumbOf(id: number, image: string, full: Uint8Array): Promise<Uint8Array> {
+  const key = `${id}:${image.length}`;
+  let t = thumbs.get(key);
+  if (!t) {
+    t = (async () => {
+      if (typeof createImageBitmap !== 'function') return full;
+      const bmp = await createImageBitmap(new Blob([full as BlobPart], { type: 'image/jpeg' }));
+      const s = THUMB_SIDE / Math.max(bmp.width, bmp.height);
+      if (s >= 1) {
+        bmp.close();
+        return full;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(bmp.width * s);
+      canvas.height = Math.round(bmp.height * s);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return full;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      bmp.close();
+      const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.8));
+      return blob ? new Uint8Array(await blob.arrayBuffer()) : full;
+    })().catch(() => full);
+    if (thumbs.size > 400) thumbs.clear();
+    thumbs.set(key, t);
+  }
+  return t;
+}
+
+/** The evolution PDF, made on the device from the photos as saved: nothing is uploaded. */
+export async function makePhotosPdf(data: PrintablePhotos, accent: Accent, today: string): Promise<MadePdf> {
+  const photos = data.sessions.flatMap((s) => Object.values(s.photos).filter((p) => p?.id !== undefined)).map((p) => p!);
+  const full = new Map(photos.map((p) => [p.id!, fromDataUrl(p.image)]));
+  const [lib, themes, assets, small] = await Promise.all([
+    import('./photosPdf'),
+    import('./themes'),
+    loadAssets(accent),
+    Promise.all(photos.map(async (p) => [p.id!, await thumbOf(p.id!, p.image, full.get(p.id!)!)] as const)),
+  ]);
+  const out = await lib.renderPhotosPdf(data, { full, thumb: new Map(small) }, assets, { theme: themes.PDF_THEMES[accent] ?? themes.PDF_THEMES.violeta });
+  return { file: new File([out.bytes as BlobPart], photosPdfName(today), { type: 'application/pdf' }), pages: out.pages };
 }
 
 export function canShareFile(file: File): boolean {

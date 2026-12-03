@@ -1,4 +1,4 @@
-import { Camera, Columns2, ImagePlus, Lock, ScanLine, Trash2 } from 'lucide-react';
+import { Camera, Columns2, FileDown, ImagePlus, Lock, ScanLine, Trash2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { usePhotos, useProfile } from '@/db/hooks';
 import { addPhoto, deletePhoto } from '@/db/repos/photos';
@@ -15,6 +15,7 @@ import { Sheet } from '@/ui/Sheet';
 import { toast, toastError } from '@/ui/toast';
 import { progressPhotoFromFile } from '../profile/photo';
 import { PhotoCamera } from './PhotoCamera';
+import { PhotosPdfSheet } from './PhotosPdfSheet';
 
 type Pose = PhotoPose;
 const POSES: { value: Pose; label: string }[] = PHOTO_POSES.map((value) => ({ value, label: POSE_LABEL[value] }));
@@ -29,6 +30,7 @@ export function PhotosPanel() {
   const photos = usePhotos();
   const profile = useProfile();
   const [camera, setCamera] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [pose, setPose] = useState<Pose>('front');
   const [date, setDate] = useState(todayKey());
@@ -146,6 +148,20 @@ export function PhotosPanel() {
       </GlassCard>
 
       {byDate.length > 0 && (
+        <GlassCard aria-labelledby="ph-pdf">
+          <h2 id="ph-pdf" className="card__title">
+            <FileDown aria-hidden="true" /> Tu evolución en PDF
+          </h2>
+          <p className="t-small" style={{ marginTop: 0 }}>
+            Todas las fechas en que te has hecho fotos, el antes y el después de cada postura y tu peso de esos días, con Rumbi. Para guardarlo, imprimirlo o compartirlo.
+          </p>
+          <Button variant="secondary" icon={<FileDown />} block onClick={() => setExporting(true)}>
+            Exportar PDF
+          </Button>
+        </GlassCard>
+      )}
+
+      {byDate.length > 0 && (
         <GlassCard aria-labelledby="ph-all">
           <h2 id="ph-all" className="card__title">
             Todas tus fotos
@@ -190,6 +206,7 @@ export function PhotosPanel() {
         {viewing && <img src={viewing.image} alt={`${poseLabel(viewing.pose)} del ${formatDate.long(viewing.date)}`} className="photo-full" />}
       </Sheet>
       <PhotoCamera open={camera} onClose={() => setCamera(false)} figure={figureFor(profile)} />
+      <PhotosPdfSheet open={exporting} onClose={() => setExporting(false)} />
       <ConfirmDialog
         open={removing !== null}
         onClose={() => setRemoving(null)}
